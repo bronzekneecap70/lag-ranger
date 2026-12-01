@@ -47,6 +47,8 @@ public static class AppMeter
                 .Select(g => new AppMeasure(g.Key, g.Sum(m => m.DownBytesPerSecond), g.Sum(m => m.UpBytesPerSecond)))
                 .ToList();
             File.WriteAllText(file, JsonSerializer.Serialize(list));
+            var busiest = totals.OrderByDescending(p => p.Value.Down + p.Value.Up).FirstOrDefault();
+            Log.Info("measure", $"Busiest process id {busiest.Key}: {AppConnections.NameOf(busiest.Key)}");
             Log.Info("measure", $"Measured {list.Count} programs for {seconds} s; events: " +
                                 string.Join(", ", Seen.OrderByDescending(s => s.Value).Take(12).Select(s => $"{s.Key}={s.Value}")));
             return 0;
