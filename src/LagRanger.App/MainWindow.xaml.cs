@@ -53,6 +53,7 @@ public partial class MainWindow : Window
             Log.Info("window", $"Open, {(int)ActualWidth}x{(int)ActualHeight}, theme {(Theme.IsLight ? "light" : "dark")}, holiday {HolidayCostume.Current}");
             if (ScreenshotFolder is not null) await TakeScreenshotsAsync(ScreenshotFolder);
             else if (SelfTestFolder is not null) await RunSelfTestAsync(SelfTestFolder);
+            else await StartUpdateChecksAsync();
         };
     }
 
@@ -230,6 +231,71 @@ public partial class MainWindow : Window
     // ---------------- Settings menu ----------------
 
     private void Gear_Click(object sender, RoutedEventArgs e) => SettingsMenu.IsOpen = !SettingsMenu.IsOpen;
+
+    // ---------------- Updates (family rule 14) ----------------
+
+    private ProgramRelease? _newRelease;
+    private bool _updating;
+
+    /// <summary>After an update: close the old copy and say hello. When online: one quiet check at start.</summary>
+    private async Task StartUpdateChecksAsync()
+    {
+        if (ProgramUpdate.JustUpdated)
+        {
+            ProgramUpdate.CleanUpAfterUpdate();
+            Nigel.Say($"Fresh as a daisy! I'm on version {AppInfo.Version} now, mate.");
+            return;
+        }
+        if (!Online.IsOn) return;
+        try
+        {
+            if (await ProgramUpdate.CheckAsync() is { } r && ProgramUpdate.IsNewer(r))
+            {
+                _newRelease = r;
+                UpdateButton.Content = $"Update to {r.Version}";
+                Log.Info("update", $"Version {r.Version} is ready");
+                Nigel.Say($"A new Lag Ranger's ready: version {r.Version}. Click the gear when you want it, mate.");
+            }
+        }
+        catch (UpdateException) { /* quiet: the user can check by hand */ }
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        if (_updating) return;
+        try
+        {
+            var r = _newRelease ?? await ProgramUpdate.CheckAsync();
+            if (r is null || !ProgramUpdate.IsNewer(r))
+            {
+                LagDialog.Info(this, "No update", $"You have the newest version ({AppInfo.Version}).");
+                return;
+            }
+            _newRelease = r;
+            var choice = LagDialog.Show(this, "Update Lag Ranger?",
+                $"Version {r.Version} is ready (you have {AppInfo.Version}). Lag Ranger downloads it from GitHub, checks it, " +
+                "replaces this program and starts the new version. This window then closes by itself. Your settings and past checks stay.",
+                new[] { "Update Now", "Not Now" });
+            if (choice != DialogChoice.First) return;
+            _updating = true;
+            UpdateButton.IsEnabled = false;
+            Nigel.Say("Downloading the new version. Back in a jiffy, mate.");
+            await ProgramUpdate.InstallAsync(r, null);
+            Application.Current.Shutdown();
+        }
+        catch (UpdateException ex)
+        {
+            Log.Warn("update", "Update not done: " + ex.Message);
+            var choice = LagDialog.Show(this, "Update not done", ex.Message + "\n\nNothing was changed.", new[] { "Open the Download Page", "Close" });
+            if (choice == DialogChoice.First) ProgramUpdate.OpenReleasesPage();
+        }
+        finally
+        {
+            _updating = false;
+            UpdateButton.IsEnabled = true;
+        }
+    }
 
     private void UpdateMenuTexts()
     {

@@ -108,6 +108,8 @@
                                                     ToolTip="Tell us what went wrong. You see the full text before you send it."/>
                                             <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Content="Request a Feature" Click="Idea_Click"
                                                     ToolTip="Tell us what Lag Ranger should do next. You see the full text before you send it."/>
+                                            <Button x:Name="UpdateButton" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Content="Check for Updates" Click="Update_Click"
+                                                    ToolTip="Lag Ranger asks GitHub for the newest version. It sends nothing about you or your PC. It downloads nothing without your yes."/>
                                             <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Content="Open Logs Folder" Click="Logs_Click"
                                                     ToolTip="Lag Ranger's log files: what it did and every error, kept for 7 days. No names, no addresses. They stay on this PC."/>
                                             <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Content="About Lag Ranger" Click="About_Click"/>
@@ -126,7 +128,7 @@
                         </ContentControl>
                         <StackPanel x:Name="Footer" DockPanel.Dock="Bottom">
                             <TextBlock Style="{StaticResource Soft}" FontSize="12"
-                                       Text="Your data stays on this PC. Lag Ranger only sends pings and speed test data."/>
+                                       Text="Your data stays on this PC. Lag Ranger sends only pings, speed test data and update checks."/>
                             <TextBlock x:Name="VersionText" Style="{StaticResource Soft}" FontSize="12" Margin="0,6,0,0"/>
                         </StackPanel>
                     </DockPanel>

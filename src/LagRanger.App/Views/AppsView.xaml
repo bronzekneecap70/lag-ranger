@@ -38,7 +38,7 @@
                 <!-- Optional: measure each program's speed (needs admin for 10 seconds) -->
                 <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,14"/>
                 <WrapPanel>
-                    <Button x:Name="MeasureButton" Style="{StaticResource GhostButton}" Content="Measure Each App" Click="Measure_Click"
+                    <Button x:Name="MeasureButton" Style="{StaticResource LimeButton}" Content="Measure Each App" Click="Measure_Click"
                             Margin="0,0,12,6" ToolTip="Measure how much each program downloads and uploads, for 10 seconds. Needs admin rights."/>
                     <TextBlock x:Name="MeasureNote" Style="{StaticResource Soft}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,6"
                                Text="See the speed of each program. Needs admin for 10 seconds."/>

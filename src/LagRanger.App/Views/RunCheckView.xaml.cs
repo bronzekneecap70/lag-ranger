@@ -249,7 +249,7 @@ public partial class RunCheckView : UserControl
         if (fix.ActionText is { } text)
         {
             var button = new Button { Content = text, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            button.SetResourceReference(StyleProperty, "GhostButton");
+            button.SetResourceReference(StyleProperty, "LimeButton");
             button.Click += (_, _) => FixRequested?.Invoke(fix.Action);
             var wrap = new WrapPanel();
             wrap.Children.Add(button);

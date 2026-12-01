@@ -106,6 +106,21 @@ Check("tiny traffic is not a measure", measured.All(a => a.Name != "Idle") && me
 Check("measured program sorts first", AppTraffic.Top(measured, 1)[0].Name == "Cloud backup");
 Check("measured hog is tagged", AppTraffic.IsHogging(measured.Single(a => a.Name == "Cloud backup"), measured));
 
+// ---- Self-update (GitHub Releases) ----
+const string releaseJson = """
+{"tag_name":"v1.2.0","assets":[{"name":"LagRanger.exe.sha256","browser_download_url":"https://x/a.sha256","size":64},
+{"name":"LagRanger.exe","browser_download_url":"https://x/LagRanger.exe","size":72000000,"digest":"sha256:ABCDEF0123"}]}
+""";
+var rel = ReleaseInfo.Parse(releaseJson, "LagRanger.exe");
+Check("release: version without v", rel?.Version == "1.2.0");
+Check("release: the exe file, its size and lower-case sha", rel?.DownloadUrl == "https://x/LagRanger.exe" && rel.Size == 72000000 && rel.Sha256 == "abcdef0123");
+Check("release without the exe: null", ReleaseInfo.Parse("""{"tag_name":"v1.0.0","assets":[]}""", "LagRanger.exe") is null);
+Check("release without digest: sha null", ReleaseInfo.Parse("""{"tag_name":"v1.0.0","assets":[{"name":"LagRanger.exe","browser_download_url":"u","size":1}]}""", "LagRanger.exe")?.Sha256 is null);
+var damaged = false;
+try { ReleaseInfo.Parse("{oops", "LagRanger.exe"); } catch (FormatException) { damaged = true; }
+Check("damaged answer: FormatException", damaged);
+Check("newer version", ReleaseInfo.IsNewer("1.2.0", "1.1.9") && !ReleaseInfo.IsNewer("1.0.0", "1.0.0") && !ReleaseInfo.IsNewer("x", "1.0.0"));
+
 // ---- Causes and fixes ----
 var weakWifi = new LinkInfo(LinkKind.WiFi, "x", 300, 30, null);
 var strongWifi = new LinkInfo(LinkKind.WiFi, "x", 866, 90, null);
