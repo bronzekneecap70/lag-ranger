@@ -66,5 +66,27 @@
                 </WrapPanel>
             </StackPanel>
         </Border>
+
+        <!-- 4. Past checks (saved on this PC only) -->
+        <Border x:Name="PastCard" Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Past Checks" Style="{StaticResource CardTitle}"/>
+                        <ContentControl x:Name="PastInfo" Style="{StaticResource InfoMark}" Margin="8,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="Clear" Click="ClearPast_Click"
+                            VerticalAlignment="Center" ToolTip="Remove the list of past checks from this PC."/>
+                </Grid>
+                <TextBlock x:Name="TrendText" Style="{StaticResource Soft}" FontSize="14" Margin="0,4,0,0"/>
+                <StackPanel x:Name="PastRows" Margin="0,14,0,0"/>
+                <StackPanel x:Name="PastMoreRows" Visibility="Collapsed"/>
+                <Button x:Name="PastMoreButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="PastMore_Click"/>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

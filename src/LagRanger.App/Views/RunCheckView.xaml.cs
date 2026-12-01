@@ -43,6 +43,10 @@ public partial class RunCheckView : UserControl
                             $"(at most {(SpeedTest.MaxDownloadBytes + SpeedTest.MaxUploadBytes) / 1_000_000} MB). " +
                             "Switch it off on a metered connection.";
         SpeedBox.IsChecked = Settings.Current.SpeedTest;
+        PastInfo.ToolTip = "Your last 20 checks, so you can see if the lag is new or always there. " +
+                           "Only the time and the numbers are saved, on this PC only.";
+        PastChecks.Changed += ShowPast;
+        ShowPast();
         Chase.Finished += ShowPendingResult;
         Online.Changed += UpdateOnline;
         UpdateOnline();
@@ -119,6 +123,7 @@ public partial class RunCheckView : UserControl
         StepText.Text = "Getting ready...";
         Progress.Value = 0;
         Driving?.Invoke(true);
+        PastCard.Visibility = Visibility.Collapsed;
         Chase.Start();
         ChaseBubble.Say(_lastChaseLine = NigelLines.ForChase(_random, _lastChaseLine));
     }
@@ -126,6 +131,7 @@ public partial class RunCheckView : UserControl
     private void ShowStart()
     {
         ChaseCard.Visibility = Visibility.Collapsed;
+        ShowPast();
         ResultCard.Visibility = LastResult is null ? Visibility.Collapsed : Visibility.Visible;
         StartCard.Visibility = LastResult is null ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -133,6 +139,7 @@ public partial class RunCheckView : UserControl
     private void ShowPendingResult()
     {
         if (_pending is null) return;
+        PastChecks.Add(_pending);
         ShowResult(_pending, LinkReader.Read().Info);
         _pending = null;
     }
@@ -145,6 +152,7 @@ public partial class RunCheckView : UserControl
         StartCard.Visibility = Visibility.Collapsed;
         ResultCard.Visibility = Visibility.Visible;
         Driving?.Invoke(false); // after the cards change, so the corner Nigel sees the chase has ended
+        ShowPast();
 
         HeadlineText.Text = result.Headline;
         PlaceText.Text = result.PlaceText ?? "";
@@ -179,6 +187,7 @@ public partial class RunCheckView : UserControl
         StartCard.Visibility = Visibility.Collapsed;
         ResultCard.Visibility = Visibility.Collapsed;
         ChaseCard.Visibility = Visibility.Visible;
+        PastCard.Visibility = Visibility.Collapsed;
         StepText.Text = step;
         Progress.Value = fraction;
         Chase.ShowStill(10);
@@ -190,6 +199,46 @@ public partial class RunCheckView : UserControl
     {
         LastResult = null;
         ShowStart();
+    }
+
+    private const int PastTop = 5;
+    private bool _showAllPast;
+
+    private void ShowPast()
+    {
+        var list = PastChecks.List;
+        PastCard.Visibility = list.Count == 0 || IsDriving ? Visibility.Collapsed : Visibility.Visible;
+        var trend = CheckHistory.Trend(list);
+        TrendText.Text = trend ?? "";
+        TrendText.Visibility = trend is null ? Visibility.Collapsed : Visibility.Visible;
+        PastRows.Children.Clear();
+        PastMoreRows.Children.Clear();
+        var now = DateTime.Now;
+        for (var i = 0; i < list.Count; i++)
+        {
+            var check = list[i];
+            var tag = Ui.Tag(Rating.Tag(check.Overall), check.Overall, Rating.TagHelp(check.Overall));
+            var name = check.When(now) + (check.HomeOnly ? " (home network)" : "");
+            (i < PastTop ? PastRows : PastMoreRows).Children.Add(Ui.Row(name, null, check.Summary, tag, square: false));
+        }
+        PastMoreButton.Visibility = list.Count > PastTop ? Visibility.Visible : Visibility.Collapsed;
+        PastMoreRows.Visibility = _showAllPast ? Visibility.Visible : Visibility.Collapsed;
+        PastMoreButton.Content = _showAllPast ? "Show fewer" : $"Show all ({list.Count})";
+    }
+
+    private void PastMore_Click(object sender, RoutedEventArgs e)
+    {
+        _showAllPast = !_showAllPast;
+        ShowPast();
+    }
+
+    private void ClearPast_Click(object sender, RoutedEventArgs e)
+    {
+        var choice = LagDialog.Show(Window.GetWindow(this), "Clear past checks?",
+            "Lag Ranger removes the list of your past checks from this PC. You cannot undo this.", new[] { "Clear", "Cancel" });
+        if (choice != DialogChoice.First) return;
+        PastChecks.Clear();
+        LagDialog.Info(Window.GetWindow(this), "Past checks cleared", "The list of past checks is now empty.");
     }
 
     private void More_Click(object sender, RoutedEventArgs e)

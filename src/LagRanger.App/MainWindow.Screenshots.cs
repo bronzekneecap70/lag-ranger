@@ -26,9 +26,29 @@ public partial class MainWindow
         ("3-tall", 1080, 1880),
     };
 
-    private Task TakeScreenshotsAsync(string folder) =>
-        TakeScreenshotsAsync(folder, SampleResult(), new LinkInfo(LinkKind.WiFi, "Wi-Fi adapter", 866, 52, null),
+    private Task TakeScreenshotsAsync(string folder)
+    {
+        PastChecks.Use(SamplePast());
+        return TakeScreenshotsAsync(folder, SampleResult(), new LinkInfo(LinkKind.WiFi, "Wi-Fi adapter", 866, 52, null),
             SampleApps(), (23.4, 1.8), holidays: true);
+    }
+
+    /// <summary>Six sample past checks: a good week, then the Wi-Fi trouble of the sample result.</summary>
+    private static IReadOnlyList<PastCheck> SamplePast()
+    {
+        var now = DateTime.Now;
+        PastCheck P(int daysAgo, int hour, double ping, double loss, double down, Level level) =>
+            new(now.Date.AddDays(-daysAgo).AddHours(hour).AddMinutes(12), ping, loss, down, down / 8, level, false, LinkKind.WiFi);
+        return new[]
+        {
+            P(0, now.Hour > 0 ? now.Hour - 1 : 0, 31, 10, 18.2, Level.Bad),
+            P(1, 21, 26, 0, 210, Level.Good),
+            P(2, 20, 24, 0, 230, Level.Good),
+            P(3, 19, 27, 0.5, 190, Level.Good),
+            P(5, 22, 25, 0, 220, Level.Good),
+            P(6, 18, 29, 0, 205, Level.Good),
+        };
+    }
 
     /// <summary>Every page at the three sizes in both themes, with the given data. Closes the program at the end.</summary>
     private async Task TakeScreenshotsAsync(string folder, CheckResult sample, LinkInfo wifi, IReadOnlyList<AppUse> apps,

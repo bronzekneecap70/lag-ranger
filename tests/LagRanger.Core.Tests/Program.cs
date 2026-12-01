@@ -77,6 +77,25 @@ Check("Nigel line for a silent router", NigelLines.ForResult(routerSilent).Conta
 Check("Mbps math", Math.Abs(CheckResult.Mbps(25_000_000, TimeSpan.FromSeconds(2)) - 100) < 0.001);
 Check("Mbps zero time", CheckResult.Mbps(10, TimeSpan.Zero) == 0);
 
+// ---- Past checks ----
+var t0 = new DateTime(2026, 12, 1, 14, 5, 0);
+var past = PastCheck.From(ispProblem, t0);
+Check("past check keeps numbers only", past.PingMs is > 100 && past.DownloadMbps == 80 && past.Link == LinkKind.Cable);
+Check("past check: today", past.When(t0.AddHours(2)) == "Today 14:05");
+Check("past check: yesterday", past.When(t0.AddDays(1)) == "Yesterday 14:05");
+Check("past check: older date", past.When(t0.AddDays(5)) == "Tue 1 Dec, 14:05");
+Check("past check summary", past.Summary.StartsWith("130 ms") && past.Summary.Contains("lost") && past.Summary.Contains("Mbps"));
+Check("past check: no answer", PastCheck.From(noNet, t0).Summary == "No answer");
+IReadOnlyList<PastCheck> hist = Array.Empty<PastCheck>();
+for (var i = 0; i < 25; i++) hist = CheckHistory.Add(hist, past with { Time = t0.AddMinutes(i) });
+Check("history keeps 20, newest first", hist.Count == 20 && hist[0].Time == t0.AddMinutes(24));
+Check("median odd/even", CheckHistory.Median(new[] { 3.0, 1, 2 }) == 2 && CheckHistory.Median(new[] { 1.0, 2, 3, 4 }) == 2.5);
+PastCheck P(double ms, int min) => past with { PingMs = ms, Time = t0.AddMinutes(min) };
+Check("trend needs 4 checks", CheckHistory.Trend(new[] { P(90, 3), P(20, 2), P(22, 1) }) is null);
+Check("trend higher", CheckHistory.Trend(new[] { P(90, 4), P(20, 3), P(22, 2), P(24, 1) })!.Contains("68 ms higher"));
+Check("trend same", CheckHistory.Trend(new[] { P(25, 4), P(20, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
+Check("trend ignores one bad old check", CheckHistory.Trend(new[] { P(23, 5), P(20, 4), P(300, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
+
 // ---- Wi-Fi or cable ----
 Check("cable tip", new LinkInfo(LinkKind.Cable, "x", 1000, null, null).Tip()!.Contains("cable"));
 Check("weak Wi-Fi tip", new LinkInfo(LinkKind.WiFi, "x", 300, 30, "5 GHz").Tip()!.Contains("weak"));
