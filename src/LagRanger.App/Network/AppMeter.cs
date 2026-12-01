@@ -45,7 +45,8 @@ public static class AppMeter
                 .Select(p => new AppMeasure(AppConnections.NameOf(p.Key), p.Value.Down / (double)seconds, p.Value.Up / (double)seconds))
                 .ToList();
             File.WriteAllText(file, JsonSerializer.Serialize(list));
-            Log.Info("measure", $"Measured {list.Count} programs for {seconds} s");
+            Log.Info("measure", $"Measured {list.Count} programs for {seconds} s; events: " +
+                                string.Join(", ", Seen.OrderByDescending(s => s.Value).Take(12).Select(s => $"{s.Key}={s.Value}")));
             return 0;
         }
         catch (Exception ex)
@@ -121,14 +122,22 @@ public static class AppMeter
         lock (totals) return totals.Where(t => t.Key > 4).ToDictionary(t => t.Key, t => t.Value);
     }
 
+    /// <summary>Event counts per class and opcode, for the log (helps when a measure looks wrong).</summary>
+    private static readonly Dictionary<string, int> Seen = new();
+
     private const int LogFileSize = 448; // EVENT_TRACE_LOGFILEW on 64-bit Windows
 
     private static void OnEvent(IntPtr record, Dictionary<int, (long Down, long Up)> totals)
     {
         // EVENT_RECORD: EventHeader.ProviderId at 24, EventDescriptor.Opcode at 45, UserDataLength at 86, UserData at 96.
         var provider = Marshal.PtrToStructure<Guid>(record + 24);
-        if (provider != TcpIp && provider != UdpIp) return;
         var opcode = Marshal.ReadByte(record, 45);
+        lock (Seen)
+        {
+            var key = $"{(provider == TcpIp ? "TcpIp" : provider == UdpIp ? "UdpIp" : provider.ToString()[..8])}/{opcode}";
+            Seen[key] = Seen.GetValueOrDefault(key) + 1;
+        }
+        if (provider != TcpIp && provider != UdpIp) return;
         var send = opcode is 10 or 26;
         var receive = opcode is 11 or 27;
         if (!send && !receive) return;
