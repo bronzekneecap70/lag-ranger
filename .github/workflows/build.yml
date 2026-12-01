@@ -57,7 +57,7 @@ jobs:
       - name: Measure Each App helper (the build machine runs with admin rights)
         shell: pwsh
         run: |
-          $dl = Start-Process -FilePath curl.exe -ArgumentList '-s', '-L', '--limit-rate', '4M', '-o', 'NUL', '-w', 'curl got %{size_download} bytes', 'https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe' -PassThru
+          $dl = Start-Process -FilePath curl.exe -ArgumentList '-s', '-L', '--limit-rate', '4M', '-o', "$env:TEMP\lr-test.bin", '-w', 'curl got %{size_download} bytes', 'https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe' -PassThru
           Start-Sleep -Seconds 3
           $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--measure-apps', '6', "$PWD\screenshots\measure.json" -PassThru -Wait
           Write-Host "curl still running after the measure: $(-not $dl.HasExited)"

@@ -101,7 +101,15 @@ public static class AppMeter
 
                 var reader = new Thread(() => ProcessTrace(new[] { trace }, 1, IntPtr.Zero, IntPtr.Zero)) { IsBackground = true };
                 reader.Start();
-                Thread.Sleep(time);
+                // Read the program names while the programs still run (a short download can end before the measure).
+                var end = DateTime.UtcNow + time;
+                while (DateTime.UtcNow < end)
+                {
+                    Thread.Sleep(500);
+                    int[] pids;
+                    lock (totals) pids = totals.Keys.ToArray();
+                    foreach (var pid in pids.Where(p => p > 4)) AppConnections.NameOf(pid);
+                }
                 ControlTraceW(session, null, NewPropertiesInto(properties), ControlStop);
                 session = 0;
                 reader.Join(TimeSpan.FromSeconds(5));
