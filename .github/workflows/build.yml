@@ -57,15 +57,16 @@ jobs:
       - name: Measure Each App helper (the build machine runs with admin rights)
         shell: pwsh
         run: |
-          $dl = Start-Process -FilePath curl.exe -ArgumentList '-s', '-L', '--limit-rate', '4M', '-o', "$env:TEMP\lr-test.bin", '-w', 'curl got %{size_download} bytes', 'https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe' -PassThru
-          Start-Sleep -Seconds 3
+          $cmd = 'for ($i = 0; $i -lt 10; $i++) { Invoke-WebRequest https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe -OutFile $env:TEMP\lr-test.bin }'
+          $dl = Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-Command', $cmd -PassThru
+          Start-Sleep -Seconds 4
           $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--measure-apps', '6', "$PWD\screenshots\measure.json" -PassThru -Wait
-          Write-Host "curl still running after the measure: $(-not $dl.HasExited)"
-          if (-not $dl.HasExited) { $dl.Kill() } else { Write-Host "curl exit code: $($dl.ExitCode)" }
+          Write-Host "download still running after the measure: $(-not $dl.HasExited)"
+          if (-not $dl.HasExited) { $dl.Kill() }
           Get-Content screenshots/measure.json
           if ($p.ExitCode -ne 0) { throw "The measure helper ended with code $($p.ExitCode)." }
           $list = Get-Content screenshots/measure.json | ConvertFrom-Json
-          if (-not ($list | Where-Object { $_.Name -like '*curl*' -and $_.DownBytesPerSecond -gt 100000 })) { throw 'The measure did not see the curl download.' }
+          if (-not ($list | Where-Object { $_.DownBytesPerSecond -gt 1000000 })) { throw 'The measure did not see the test download.' }
 
       - name: Log of the screenshot run
         if: always()

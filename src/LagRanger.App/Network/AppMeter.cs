@@ -43,6 +43,8 @@ public static class AppMeter
             var totals = Measure(TimeSpan.FromSeconds(Math.Clamp(seconds, 3, 30)));
             var list = totals
                 .Select(p => new AppMeasure(AppConnections.NameOf(p.Key), p.Value.Down / (double)seconds, p.Value.Up / (double)seconds))
+                .GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase) // one line per program (a browser has many processes)
+                .Select(g => new AppMeasure(g.Key, g.Sum(m => m.DownBytesPerSecond), g.Sum(m => m.UpBytesPerSecond)))
                 .ToList();
             File.WriteAllText(file, JsonSerializer.Serialize(list));
             Log.Info("measure", $"Measured {list.Count} programs for {seconds} s; events: " +
