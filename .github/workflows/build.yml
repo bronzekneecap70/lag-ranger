@@ -2,10 +2,11 @@ name: Build
 
 on:
   push:
+    branches: ["main", "claude/**"]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # only for the layout-shots branch (see the last step)
 
 jobs:
   build:
@@ -59,3 +60,19 @@ jobs:
         with:
           name: screenshots
           path: screenshots/
+
+      # The newest screenshots also go to the "layout-shots" branch (one commit, replaced on every run),
+      # so they can be read without downloading the artifact.
+      - name: Save to the layout-shots branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path screenshots)) { exit 0 }
+          Copy-Item "$env:LOCALAPPDATA/LagRanger/logs/*.log" screenshots/ -ErrorAction SilentlyContinue
+          Set-Location screenshots
+          git init -q -b layout-shots
+          git config user.name "Lag Ranger"
+          git config user.email "362491531+bronzekneecap70@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Layout screenshots"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" layout-shots
