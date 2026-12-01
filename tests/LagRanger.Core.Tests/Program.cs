@@ -67,6 +67,13 @@ var home = new CheckResult(Good(), Good(), null, null, LinkKind.WiFi, HomeOnly: 
 Check("offline: home network only", home.Place == ProblemPlace.None && home.Headline.Contains("Go online"));
 var homeBad = new CheckResult(Net(3, 4), Net(3, 4), null, null, LinkKind.WiFi, HomeOnly: true);
 Check("offline: router loses pings = home network", homeBad.Place == ProblemPlace.HomeNetwork);
+var silent = PingStats.From(new double?[] { null, null, null });
+var routerSilent = new CheckResult(silent, silent, null, null, LinkKind.Cable, HomeOnly: true);
+Check("offline: router does not answer = router silent, not 'no network'", routerSilent.Place == ProblemPlace.RouterSilent);
+Check("router silent: no numbers shown", routerSilent.MainLines.Count == 0 && routerSilent.Headline.Contains("does not answer"));
+Check("offline, no link: no network", new CheckResult(null, PingStats.From(Array.Empty<double?>()), null, null, LinkKind.None, HomeOnly: true).Place == ProblemPlace.NoNetwork);
+Check("online: silent router is not blamed", new CheckResult(silent, Net(130), null, null, LinkKind.Cable).Place == ProblemPlace.Internet);
+Check("Nigel line for a silent router", NigelLines.ForResult(routerSilent).Contains("possum"));
 Check("Mbps math", Math.Abs(CheckResult.Mbps(25_000_000, TimeSpan.FromSeconds(2)) - 100) < 0.001);
 Check("Mbps zero time", CheckResult.Mbps(10, TimeSpan.Zero) == 0);
 

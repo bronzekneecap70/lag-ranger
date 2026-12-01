@@ -66,6 +66,7 @@ public static class NigelLines
     {
         ProblemPlace.NoNetwork => "Crikey, no network at all! Check the cable or the Wi-Fi, mate.",
         ProblemPlace.NoInternet => "The router answers, but the internet's gone bush. Give the router a restart.",
+        ProblemPlace.RouterSilent => "Your router's playing possum, mate. Go online and I'll check the lot.",
         ProblemPlace.HomeNetwork => r.Link == LinkKind.WiFi
             ? "Found it! Your Wi-Fi's dodgy. Try a cable, mate."
             : "Found it! The trouble's inside your home network.",

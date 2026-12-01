@@ -36,6 +36,8 @@ public partial class MainWindow : Window
         RunPage.AskToGoOnline = AskToGoOnline;
         RunPage.Say += Nigel.Say;
         RunPage.Driving += _ => UpdateNigel();
+        // Cards use the full page width (up to 900), so every page lines up and long names wrap.
+        Scroller.ScrollChanged += (_, e) => { if (e.ViewportWidthChange != 0) FitPageWidth(); };
         LinkPage.LastResult = () => RunPage.LastResult;
 
         Online.Changed += UpdateOnline;
@@ -143,6 +145,12 @@ public partial class MainWindow : Window
 
     /// <summary>When the page gets too narrow, Nigel steps out of the way (his column closes).</summary>
     private void Main_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNigel();
+
+    private void FitPageWidth()
+    {
+        var margin = PageHost.Margin.Left + PageHost.Margin.Right;
+        PageHost.Width = Math.Max(0, Math.Min(PageHost.MaxWidth, Scroller.ViewportWidth - margin));
+    }
 
     private void UpdateNigel()
     {

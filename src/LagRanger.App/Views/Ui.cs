@@ -45,15 +45,21 @@ internal static class Ui
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 90 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        // Square, then the name with its (i) mark inline, so a long name wraps instead of running into the value.
+        var left = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
         if (square)
         {
-            var box = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 12, 0) };
+            var box = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top };
             box.SetResourceReference(Border.BackgroundProperty, "SkyBrush");
+            box.Margin = new Thickness(0, 5, 12, 0);
+            DockPanel.SetDock(box, Dock.Left);
             left.Children.Add(box);
         }
-        left.Children.Add(new TextBlock { Text = name, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
-        if (help is not null) left.Children.Add(InfoMark(help));
+        var nameText = new TextBlock { FontSize = 16, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        nameText.Inlines.Add(new System.Windows.Documents.Run(name));
+        if (help is not null)
+            nameText.Inlines.Add(new System.Windows.Documents.InlineUIContainer(InfoMark(help)) { BaselineAlignment = BaselineAlignment.Center });
+        left.Children.Add(nameText);
         grid.Children.Add(left);
 
         var val = new TextBlock { Text = value, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };

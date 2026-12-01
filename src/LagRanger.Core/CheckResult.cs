@@ -1,7 +1,8 @@
 namespace LagRanger.Core;
 
 /// <summary>Where a connection problem most likely is.</summary>
-public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork }
+/// RouterSilent = offline check, the router is there but does not answer pings (many routers do not).
+public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent }
 
 /// <summary>One line on the result card.</summary>
 public sealed record ResultLine(Metric Kind, double Value)
@@ -26,6 +27,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         get
         {
             var lines = new List<ResultLine>();
+            if (RouterSilent) return lines; // no numbers to show: the router only stays quiet
             if (!Internet.NoAnswer) lines.Add(new ResultLine(Metric.Ping, Internet.AverageMs));
             lines.Add(new ResultLine(Metric.PacketLoss, Internet.LossPercent));
             if (DownloadMbps is { } down) lines.Add(new ResultLine(Metric.Download, down));
@@ -45,6 +47,9 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         }
     }
 
+    /// <summary>Offline check: the router is known but does not answer pings.</summary>
+    private bool RouterSilent => HomeOnly && Link != LinkKind.None && Router is not null && Internet.NoAnswer;
+
     public Level Overall => Internet.NoAnswer ? Level.Bad : Rating.Worst(MainLines.Concat(MoreLines).Select(l => l.Level));
 
     /// <summary>
@@ -55,11 +60,18 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
     {
         get
         {
-            if (HomeOnly) return Internet.NoAnswer ? ProblemPlace.NoNetwork : Overall == Level.Good ? ProblemPlace.None : ProblemPlace.HomeNetwork;
+            if (Link == LinkKind.None) return ProblemPlace.NoNetwork;
+            if (HomeOnly)
+            {
+                if (Router is null) return ProblemPlace.NoNetwork;
+                if (RouterSilent) return ProblemPlace.RouterSilent;
+                return Overall == Level.Good ? ProblemPlace.None : ProblemPlace.HomeNetwork;
+            }
             if (Router is { NoAnswer: true } && Internet.NoAnswer) return ProblemPlace.NoNetwork;
             if (Internet.NoAnswer) return ProblemPlace.NoInternet;
             if (Overall == Level.Good) return ProblemPlace.None;
-            if (Router is { } r && (r.LossPercent > Rating.LossGoodPercent || r.AverageMs > 20 || r.JitterMs > Rating.JitterGoodMs))
+            // A router that never answers pings is set up that way; it says nothing about the home network.
+            if (Router is { NoAnswer: false } r && (r.LossPercent > Rating.LossGoodPercent || r.AverageMs > 20 || r.JitterMs > Rating.JitterGoodMs))
                 return ProblemPlace.HomeNetwork;
             return ProblemPlace.Internet;
         }
@@ -74,6 +86,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
             {
                 case ProblemPlace.NoNetwork: return "Your PC is not connected to a network.";
                 case ProblemPlace.NoInternet: return "Your network works, but the internet does not answer.";
+                case ProblemPlace.RouterSilent: return "Your router does not answer pings.";
                 case ProblemPlace.None: return HomeOnly
                     ? "Your home network is fine. Go online to check the internet too."
                     : "Your connection is good for games, calls and streaming.";
@@ -100,6 +113,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         ProblemPlace.Internet => "Your home network is fine. The problem is past your router, at your internet provider or further away.",
         ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
         ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",
+        ProblemPlace.RouterSilent => "Many routers are set up like this. Go online for a full check.",
         _ => null,
     };
 
