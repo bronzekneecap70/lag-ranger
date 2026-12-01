@@ -107,9 +107,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
     /// <summary>The line under the headline: where the problem is.</summary>
     public string? PlaceText => Place switch
     {
-        ProblemPlace.HomeNetwork => Link == LinkKind.WiFi
-            ? "The problem starts between your PC and your router. Wi-Fi is the most likely cause."
-            : "The problem starts between your PC and your router.",
+        ProblemPlace.HomeNetwork => "The problem starts between your PC and your router, inside your home.",
         ProblemPlace.Internet => "Your home network is fine. The problem is past your router, at your internet provider or further away.",
         ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
         ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",

@@ -13,7 +13,7 @@
         <Border x:Name="StartCard" Style="{StaticResource Card}" Padding="28,26">
             <StackPanel>
                 <Button x:Name="RunButton" Style="{StaticResource BigButton}" Content="Run Check" HorizontalAlignment="Left"
-                        Click="Run_Click" Margin="0,0,0,18" ToolTip="Start the check. It takes about 20 seconds."/>
+                        Click="Run_Click" Margin="0,0,0,18" ToolTip="Start the check. You can stop it at any time."/>
                 <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="SpeedBox" Checked="Speed_Changed" Unchecked="Speed_Changed" VerticalAlignment="Center">
                         <TextBlock Text="Include the speed test"/>

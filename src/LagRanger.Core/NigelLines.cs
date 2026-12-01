@@ -64,13 +64,11 @@ public static class NigelLines
 
     public static string ForResult(CheckResult r) => r.Place switch
     {
-        ProblemPlace.NoNetwork => "Crikey, no network at all! Check the cable or the Wi-Fi, mate.",
-        ProblemPlace.NoInternet => "The router answers, but the internet's gone bush. Give the router a restart.",
-        ProblemPlace.RouterSilent => "Your router's playing possum, mate. Go online and I'll check the lot.",
-        ProblemPlace.HomeNetwork => r.Link == LinkKind.WiFi
-            ? "Found it! Your Wi-Fi's dodgy. Try a cable, mate."
-            : "Found it! The trouble's inside your home network.",
-        ProblemPlace.Internet => "Your home network's bonzer. The trouble's out past the router, mate.",
+        ProblemPlace.NoNetwork => "Crikey, we're cut off from the world, mate!",
+        ProblemPlace.NoInternet => "The router's home, but the internet's gone walkabout!",
+        ProblemPlace.RouterSilent => "Your router's playing possum, mate.",
+        ProblemPlace.HomeNetwork => "Found the culprit, mate! It's hiding close to home.",
+        ProblemPlace.Internet => "Your home's bonzer. The trouble's further down the track.",
         _ => "Bonzer! Your connection's fit as a mallee bull!",
     };
 

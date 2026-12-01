@@ -18,7 +18,7 @@ public static class Pages
     /// <summary>The one short line under the page title.</summary>
     public static string Line(PageId page) => page switch
     {
-        PageId.RunCheck => "Check your ping, packet loss and speed in about 30 seconds.",
+        PageId.RunCheck => "Check your ping, packet loss and speed in about 20 seconds.",
         PageId.WhatUsesMyInternet => "The programs that use your internet right now.",
         PageId.MyConnection => "How your PC connects to your router.",
         _ => "",

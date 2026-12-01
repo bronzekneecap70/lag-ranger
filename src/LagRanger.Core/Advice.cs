@@ -137,7 +137,7 @@ public static class Advice
         "Walls, floors and distance weaken Wi-Fi. A weak signal loses data and sends it again.",
         "Move the PC or the router closer, with fewer walls between them.", FixAction.OpenWiFiSettings);
 
-    public static readonly Fix TryCable = new("try-cable", "Wi-Fi itself",
+    public static readonly Fix TryCable = new("try-cable", "Wi-Fi is less steady than a cable",
         "Wi-Fi shares the air with other devices and networks. A cable does not.",
         "Plug in a network cable for a test. If the lag goes away, use the cable for games.");
 

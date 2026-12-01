@@ -278,6 +278,12 @@ public partial class MainWindow : Window
                 "replaces this program and starts the new version. This window then closes by itself. Your settings and past checks stay.",
                 new[] { "Update Now", "Not Now" });
             if (choice != DialogChoice.First) return;
+            // Family rule: a change that Lag Ranger cannot undo gets a final warning after the yes.
+            var final = LagDialog.Show(this, "This cannot be undone here",
+                $"Lag Ranger replaces itself with version {r.Version}. It cannot go back to version {AppInfo.Version} by itself. " +
+                "If you want the old version later, it stays on the GitHub Releases page.",
+                new[] { "Update", "Cancel" });
+            if (final != DialogChoice.First) return;
             _updating = true;
             UpdateButton.IsEnabled = false;
             Nigel.Say("Downloading the new version. Back in a jiffy, mate.");

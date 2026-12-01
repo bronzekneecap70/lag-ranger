@@ -50,7 +50,7 @@ Check("jitter and upload are under More info", allGood.MoreLines.Select(l => l.K
 
 var wifiLoss = new CheckResult(PingStats.From(new double?[] { 3, null, 40, 2, 5, null, 3, 2, 60, 2 }), Net(30, 2), 80, 10, LinkKind.WiFi);
 Check("router loses pings: home network", wifiLoss.Place == ProblemPlace.HomeNetwork);
-Check("home network on Wi-Fi names the Wi-Fi", wifiLoss.PlaceText!.Contains("Wi-Fi"));
+Check("home network: the place line says inside your home; the causes name the Wi-Fi", wifiLoss.PlaceText!.Contains("inside your home") && Advice.For(wifiLoss, new LinkInfo(LinkKind.WiFi, "x", 866, 90, null))[0].Cause.Contains("Wi-Fi"));
 Check("loss headline", wifiLoss.Headline.Contains("lost"));
 
 var ispProblem = new CheckResult(Good(), Net(130), 80, 10, LinkKind.Cable);
@@ -94,6 +94,8 @@ PastCheck P(double ms, int min) => past with { PingMs = ms, Time = t0.AddMinutes
 Check("trend needs 4 checks", CheckHistory.Trend(new[] { P(90, 3), P(20, 2), P(22, 1) }) is null);
 Check("trend higher", CheckHistory.Trend(new[] { P(90, 4), P(20, 3), P(22, 2), P(24, 1) })!.Contains("68 ms higher"));
 Check("trend same", CheckHistory.Trend(new[] { P(25, 4), P(20, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
+Check("trend: bad after good = worse than usual", CheckHistory.Trend(new[] { P(25, 4) with { Overall = Level.Bad }, P(20, 3) with { Overall = Level.Good },
+    P(22, 2) with { Overall = Level.Good }, P(24, 1) with { Overall = Level.Good } })!.Contains("worse than usual"));
 Check("trend ignores one bad old check", CheckHistory.Trend(new[] { P(23, 5), P(20, 4), P(300, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
 
 // ---- Measured apps (admin check) ----

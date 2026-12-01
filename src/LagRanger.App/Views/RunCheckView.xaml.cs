@@ -300,11 +300,14 @@ public partial class RunCheckView : UserControl
 
     private void ClearPast_Click(object sender, RoutedEventArgs e)
     {
-        var choice = LagDialog.Show(Window.GetWindow(this), "Clear past checks?",
-            "Lag Ranger removes the list of your past checks from this PC. You cannot undo this.", new[] { "Clear", "Cancel" });
+        var owner = Window.GetWindow(this);
+        var choice = LagDialog.Show(owner, "Clear past checks?",
+            $"Lag Ranger removes the list of your {PastChecks.List.Count} past checks from this PC.", new[] { "Clear", "Cancel" });
         if (choice != DialogChoice.First) return;
-        PastChecks.Clear();
-        LagDialog.Info(Window.GetWindow(this), "Past checks cleared", "The list of past checks is now empty.");
+        var old = PastChecks.Clear();
+        var after = LagDialog.Show(owner, "Past checks cleared",
+            "The list of past checks is now empty. Click Undo to get it back.", new[] { "OK", "Undo" });
+        if (after == DialogChoice.Second) PastChecks.Restore(old);
     }
 
     private void More_Click(object sender, RoutedEventArgs e)

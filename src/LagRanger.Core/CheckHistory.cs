@@ -57,7 +57,12 @@ public static class CheckHistory
     /// </summary>
     public static string? Trend(IReadOnlyList<PastCheck> list)
     {
-        if (list.Count < 4 || list[0].PingMs is not { } now) return null;
+        if (list.Count < 4) return null;
+        // A bad result after mostly good ones says more than the ping alone.
+        var earlier = list.Skip(1).Select(c => c.Overall).ToList();
+        if (list[0].Overall == Level.Bad && earlier.Count(l => l == Level.Good) * 2 > earlier.Count)
+            return "This check is worse than usual. Your earlier checks were good, so something changed.";
+        if (list[0].PingMs is not { } now) return null;
         var before = list.Skip(1).Where(c => c.PingMs is not null && c.HomeOnly == list[0].HomeOnly).Select(c => c.PingMs!.Value).ToList();
         if (before.Count < 3) return null;
         var usual = Median(before);

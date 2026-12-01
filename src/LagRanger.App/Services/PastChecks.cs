@@ -32,11 +32,23 @@ public static class PastChecks
         Changed?.Invoke();
     }
 
-    public static void Clear()
+    /// <summary>Empties the list and returns the old one, so the user can undo.</summary>
+    public static IReadOnlyList<PastCheck> Clear()
     {
+        var old = List;
         List = Array.Empty<PastCheck>();
         Save();
         Log.Info("history", "Past checks cleared by the user");
+        Changed?.Invoke();
+        return old;
+    }
+
+    /// <summary>Undo for <see cref="Clear"/>: puts the old list back (with any check made since).</summary>
+    public static void Restore(IReadOnlyList<PastCheck> old)
+    {
+        List = old.Concat(List).DistinctBy(c => c.Time).OrderByDescending(c => c.Time).Take(CheckHistory.Max).ToList();
+        Save();
+        Log.Info("history", "Past checks restored (Undo)");
         Changed?.Invoke();
     }
 
