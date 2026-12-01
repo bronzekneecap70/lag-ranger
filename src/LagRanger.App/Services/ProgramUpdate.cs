@@ -10,7 +10,7 @@ namespace LagRanger.App.Services;
 public sealed class UpdateException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>The newest release on GitHub: version, download address, size and SHA-256 checksum.</summary>
-public sealed record ProgramRelease(string Version, string DownloadUrl, long Size, string? Sha256);
+public sealed record ProgramRelease(string Version, string DownloadUrl, long Size, string? Sha256, string? PageUrl);
 
 /// <summary>
 /// Self-update from the public GitHub Releases page (owner pick A). Only after the user's yes: download, SHA-256
@@ -19,13 +19,14 @@ public sealed record ProgramRelease(string Version, string DownloadUrl, long Siz
 /// </summary>
 public static class ProgramUpdate
 {
-    public const string Repository = "bronzekneecap70/lag-ranger";
+    /// <summary>GitHub's number for the lag-ranger repository (the API also finds a repository by its number).</summary>
+    public const long RepositoryId = 1478741785;
     public const string ExeName = "LagRanger.exe";
     public const string OldSuffix = ".old";
     public const string UpdatedArgument = "--updated";
     private const string TempSuffix = ".update";
 
-    public static string ReleasesPage => $"https://github.com/{Repository}/releases/latest";
+    private static string ApiBase => $"https://api.github.com/repositories/{RepositoryId}";
 
     public static bool JustUpdated => Environment.GetCommandLineArgs().Contains(UpdatedArgument, StringComparer.OrdinalIgnoreCase);
 
@@ -43,7 +44,7 @@ public static class ProgramUpdate
         {
             using var http = NewClient(TimeSpan.FromSeconds(15));
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-            using var response = await http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
+            using var response = await http.GetAsync($"{ApiBase}/releases/latest");
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // no release yet
             if (!response.IsSuccessStatusCode) throw new UpdateException($"GitHub did not answer the update check (code {(int)response.StatusCode}). Try again later.");
             return Parse(await response.Content.ReadAsStringAsync());
@@ -58,7 +59,7 @@ public static class ProgramUpdate
     {
         try
         {
-            return Core.ReleaseInfo.Parse(json, ExeName) is { } r ? new ProgramRelease(r.Version, r.DownloadUrl, r.Size, r.Sha256) : null;
+            return Core.ReleaseInfo.Parse(json, ExeName) is { } r ? new ProgramRelease(r.Version, r.DownloadUrl, r.Size, r.Sha256, r.PageUrl) : null;
         }
         catch (FormatException ex)
         {
@@ -68,9 +69,11 @@ public static class ProgramUpdate
 
     public static bool IsNewer(ProgramRelease release) => Core.ReleaseInfo.IsNewer(release.Version, AppInfo.Version);
 
-    public static void OpenReleasesPage()
+    /// <summary>Opens the release's download page (the address comes from GitHub's answer).</summary>
+    public static void OpenReleasesPage(ProgramRelease? release)
     {
-        try { Process.Start(new ProcessStartInfo(ReleasesPage) { UseShellExecute = true }); }
+        if (release?.PageUrl is not { } url || !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Log.Warn("update", ex.Message); }
     }
 

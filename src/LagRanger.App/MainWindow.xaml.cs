@@ -287,8 +287,13 @@ public partial class MainWindow : Window
         catch (UpdateException ex)
         {
             Log.Warn("update", "Update not done: " + ex.Message);
+            if (_newRelease?.PageUrl is null)
+            {
+                LagDialog.Info(this, "Update not done", ex.Message + "\n\nNothing was changed.");
+                return;
+            }
             var choice = LagDialog.Show(this, "Update not done", ex.Message + "\n\nNothing was changed.", new[] { "Open the Download Page", "Close" });
-            if (choice == DialogChoice.First) ProgramUpdate.OpenReleasesPage();
+            if (choice == DialogChoice.First) ProgramUpdate.OpenReleasesPage(_newRelease);
         }
         finally
         {

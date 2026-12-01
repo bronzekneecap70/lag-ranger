@@ -158,7 +158,7 @@ can be lower than your plan when other devices use the internet.
 **Credits:** Fonts [Lilita One](https://fonts.google.com/specimen/Lilita+One), [Nunito](https://fonts.google.com/specimen/Nunito)
 and [Jersey 10](https://fonts.google.com/specimen/Jersey+10), used under the SIL Open Font License 1.1 (the license
 texts are built into the program). Lag Ranger is part of the **Pixel Posse**, with
-[Settings Sensei](https://github.com/bronzekneecap70/SettingsSensei) and [Cowboy Cooling](https://github.com/bronzekneecap70/cowboy-cooling).
+[Settings Sensei](../../../SettingsSensei) and [Cowboy Cooling](../../../cowboy-cooling).
 
 <details>
 <summary>Build it yourself</summary>
