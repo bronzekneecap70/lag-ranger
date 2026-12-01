@@ -78,7 +78,7 @@ public static class AppConnections
     private static readonly Dictionary<int, string> Names = new();
 
     /// <summary>The program's name as Windows shows it (file description), else the process name.</summary>
-    private static string NameOf(int pid)
+    internal static string NameOf(int pid)
     {
         if (Names.TryGetValue(pid, out var cached)) return cached;
         string name;

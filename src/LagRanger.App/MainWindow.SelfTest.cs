@@ -20,6 +20,7 @@ public partial class MainWindow
     private async Task RunSelfTestAsync(string folder)
     {
         Directory.CreateDirectory(folder);
+        Views.AppsView.NoAdmin = true; // family rule 17: a test run never asks for admin
         var text = new StringBuilder();
         void Line(string s) { text.AppendLine(s); Log.Info("self-test", s); }
         Line($"Lag Ranger {AppInfo.Version} self-test, {DateTime.Now:yyyy-MM-dd HH:mm:ss}, {AppInfo.Windows}");

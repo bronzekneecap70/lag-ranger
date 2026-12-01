@@ -35,6 +35,8 @@ public partial class MainWindow : Window
 
         RunPage.AskToGoOnline = AskToGoOnline;
         RunPage.Say += Nigel.Say;
+        RunPage.FixRequested += OnFix;
+        AppsPage.Say += Nigel.Say;
         RunPage.Driving += _ => UpdateNigel();
         // Cards use the full page width (up to 900), so every page lines up and long names wrap.
         Scroller.ScrollChanged += (_, e) => { if (e.ViewportWidthChange != 0) FitPageWidth(); };
@@ -145,6 +147,26 @@ public partial class MainWindow : Window
 
     /// <summary>When the page gets too narrow, Nigel steps out of the way (his column closes).</summary>
     private void Main_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNigel();
+
+    /// <summary>A fix button on the result: open the page that helps. Lag Ranger itself changes nothing.</summary>
+    private void OnFix(FixAction action)
+    {
+        Log.Info("fix", $"Button: {action}");
+        switch (action)
+        {
+            case FixAction.OpenWiFiSettings: OpenSettingsPage("ms-settings:network-wifi"); break;
+            case FixAction.OpenNetworkSettings: OpenSettingsPage("ms-settings:network-status"); break;
+            case FixAction.OpenAppsPage: AppsTab.IsChecked = true; break;
+            case FixAction.GoOnline: AskToGoOnline(); break;
+            case FixAction.MeasureApps: AppsTab.IsChecked = true; AppsPage.MeasureWithAdmin(); break;
+        }
+    }
+
+    public static void OpenSettingsPage(string uri)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Log.Warn("fix", ex.Message); }
+    }
 
     private void FitPageWidth()
     {

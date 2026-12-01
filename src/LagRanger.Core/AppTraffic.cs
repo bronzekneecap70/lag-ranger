@@ -9,8 +9,27 @@ public sealed record AppUse(string Name, int Connections, double? BytesPerSecond
     public double? Mbps => BytesPerSecond * 8 / 1_000_000;
 }
 
+/// <summary>One program's measured traffic (bytes per second), from the short admin check.</summary>
+public sealed record AppMeasure(string Name, double DownBytesPerSecond, double UpBytesPerSecond)
+{
+    public double TotalBytesPerSecond => DownBytesPerSecond + UpBytesPerSecond;
+}
+
 public static class AppTraffic
 {
+    /// <summary>
+    /// Adds measured speeds to the list of programs. A program that was measured but has no open connection now
+    /// is still listed (it used the internet during the check). Programs below 1 kB/s count as not measured.
+    /// </summary>
+    public static IReadOnlyList<AppUse> WithMeasures(IEnumerable<AppUse> apps, IEnumerable<AppMeasure> measures)
+    {
+        var byName = Merge(measures.Where(m => m.TotalBytesPerSecond >= 1000)
+            .Select(m => new AppUse(m.Name, 0, m.TotalBytesPerSecond))).ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase);
+        var list = apps.Select(a => byName.Remove(a.Name, out var m) ? a with { BytesPerSecond = m.BytesPerSecond } : a).ToList();
+        list.AddRange(byName.Values);
+        return list;
+    }
+
     /// <summary>A program "hogs" the connection when it uses at least this much and at least half of all traffic.</summary>
     public const double HogMinMbps = 2;
 

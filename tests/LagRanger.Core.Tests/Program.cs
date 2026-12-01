@@ -96,6 +96,38 @@ Check("trend higher", CheckHistory.Trend(new[] { P(90, 4), P(20, 3), P(22, 2), P
 Check("trend same", CheckHistory.Trend(new[] { P(25, 4), P(20, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
 Check("trend ignores one bad old check", CheckHistory.Trend(new[] { P(23, 5), P(20, 4), P(300, 3), P(22, 2), P(24, 1) })!.Contains("about the same"));
 
+// ---- Measured apps (admin check) ----
+var measured = AppTraffic.WithMeasures(
+    new[] { new AppUse("Browser", 9, null), new AppUse("Game", 2, null) },
+    new[] { new AppMeasure("Game", 30_000, 10_000), new AppMeasure("Cloud backup", 1_000_000, 2_000_000), new AppMeasure("Idle", 100, 100) });
+Check("measures join by name", measured.Single(a => a.Name == "Game").BytesPerSecond == 40_000);
+Check("measured program without connection is listed", measured.Single(a => a.Name == "Cloud backup").Connections == 0);
+Check("tiny traffic is not a measure", measured.All(a => a.Name != "Idle") && measured.Single(a => a.Name == "Browser").BytesPerSecond is null);
+Check("measured program sorts first", AppTraffic.Top(measured, 1)[0].Name == "Cloud backup");
+Check("measured hog is tagged", AppTraffic.IsHogging(measured.Single(a => a.Name == "Cloud backup"), measured));
+
+// ---- Causes and fixes ----
+var weakWifi = new LinkInfo(LinkKind.WiFi, "x", 300, 30, null);
+var strongWifi = new LinkInfo(LinkKind.WiFi, "x", 866, 90, null);
+var cable = new LinkInfo(LinkKind.Cable, "x", 1000, null, null);
+var homeWifi = new CheckResult(Net(3, 4), Net(30, 4), 50, 10, LinkKind.WiFi);
+Check("home problem, weak Wi-Fi: weak signal first", Advice.For(homeWifi, weakWifi)[0].Id == "weak-signal");
+Check("weak signal shows the %", Advice.For(homeWifi, weakWifi)[0].Cause.Contains("30 %"));
+Check("home problem, strong Wi-Fi: try a cable first", Advice.For(homeWifi, strongWifi)[0].Id == "try-cable");
+Check("home problem, cable: bad cable first", Advice.For(homeWifi with { Link = LinkKind.Cable }, cable)[0].Id == "bad-cable");
+Check("past router, high ping: busy network + far server", Advice.For(ispProblem, cable).Take(2).Select(f => f.Id).SequenceEqual(new[] { "busy-network", "far-server" }));
+var lossy = new CheckResult(Good(), Net(25, 3), 200, 20, LinkKind.Cable);
+Check("past router, packet loss: line trouble first", Advice.For(lossy, cable)[0].Id == "line-trouble");
+Check("no internet: provider outage first", Advice.For(noInternet, cable)[0].Id == "provider-down");
+Check("no network on Wi-Fi: Wi-Fi off first", Advice.For(noNet, LinkInfo.NotConnected)[0].Action == FixAction.OpenWiFiSettings);
+Check("router silent: go online", Advice.For(routerSilent, cable).Single().Action == FixAction.GoOnline);
+Check("good result: no fixes", Advice.For(new CheckResult(Good(), Good(), 200, 20, LinkKind.Cable), cable).Count == 0);
+Check("at most 5 fixes, no doubles", new[] { homeWifi, ispProblem, lossy, noNet, noInternet }.All(r =>
+    { var f = Advice.For(r, weakWifi); return f.Count <= Advice.Max && f.Select(x => x.Id).Distinct().Count() == f.Count; }));
+Check("every fix has cause, why and todo", typeof(Advice).GetFields().Where(f => f.FieldType == typeof(Fix)).Select(f => (Fix)f.GetValue(null)!)
+    .All(f => f.Cause.Length > 0 && f.Why.EndsWith('.') && f.Todo.EndsWith('.')));
+Check("fix buttons in title case", Enum.GetValues<FixAction>().Select(a => new Fix("x", "x", "x.", "x.", a).ActionText).OfType<string>().All(TitleCase.Is));
+
 // ---- Wi-Fi or cable ----
 Check("cable tip", new LinkInfo(LinkKind.Cable, "x", 1000, null, null).Tip()!.Contains("cable"));
 Check("weak Wi-Fi tip", new LinkInfo(LinkKind.WiFi, "x", 300, 30, "5 GHz").Tip()!.Contains("weak"));

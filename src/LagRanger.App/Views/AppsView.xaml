@@ -35,6 +35,15 @@
                 <StackPanel x:Name="MoreRows" Visibility="Collapsed"/>
                 <Button x:Name="MoreButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="More_Click"
                         Margin="0,2,0,0"/>
+                <!-- Optional: measure each program's speed (needs admin for 10 seconds) -->
+                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,14"/>
+                <WrapPanel>
+                    <Button x:Name="MeasureButton" Style="{StaticResource GhostButton}" Content="Measure Each App" Click="Measure_Click"
+                            Margin="0,0,12,6" ToolTip="Measure how much each program downloads and uploads, for 10 seconds. Needs admin rights."/>
+                    <TextBlock x:Name="MeasureNote" Style="{StaticResource Soft}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,6"
+                               Text="See the speed of each program. Needs admin for 10 seconds."/>
+                    <ContentControl x:Name="MeasureInfo" Style="{StaticResource InfoMark}" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

@@ -55,6 +55,7 @@ public partial class MainWindow
         (double Down, double Up) totals, bool holidays)
     {
         Directory.CreateDirectory(folder);
+        AppsPage_NoAdmin();
         SpeechBubble.Animate = false;
         AppsPage.StopUpdates();
 
@@ -71,7 +72,7 @@ public partial class MainWindow
             ("1-start", () => { RunTab.IsChecked = true; RunPage.ShowStartCard(); Nigel.Say(NigelLines.Catchphrases[0]); }),
             ("2-chase", () => { RunTab.IsChecked = true; RunPage.ShowChaseStill("Measuring your download speed...", 0.55); }),
             ("3-result", () => { RunTab.IsChecked = true; RunPage.ShowResult(sample, wifi); }),
-            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); }),
+            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); if (holidays) AppsPage.ShowMeasuredNote(DateTime.Now); }),
             ("5-connection", () => { LinkTab.IsChecked = true; LinkPage.Show(wifi); }),
         };
 
@@ -120,6 +121,8 @@ public partial class MainWindow
         Application.Current.Shutdown(0);
     }
 
+    private static void AppsPage_NoAdmin() => Views.AppsView.NoAdmin = true;
+
     private static string ThemeName(ThemeChoice theme) => theme.ToString().ToLowerInvariant();
 
     private void Root_SizeChanged(FrameworkElement root, int w, int h)
@@ -141,7 +144,7 @@ public partial class MainWindow
 
     private static IReadOnlyList<AppUse> SampleApps() => new[]
     {
-        new AppUse("Cloud backup", 14, null), new AppUse("Web browser", 11, null), new AppUse("Game launcher", 6, null),
+        new AppUse("Cloud backup", 14, 1_900_000), new AppUse("Web browser", 11, 310_000), new AppUse("Game launcher", 6, null),
         new AppUse("Voice chat", 3, null), new AppUse("Game", 2, null), new AppUse("Music player", 2, null),
         new AppUse("Windows Update", 1, null),
     };

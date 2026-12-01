@@ -32,6 +32,9 @@ public partial class RunCheckView : UserControl
 
     public event Action<CheckResult>? ResultReady;
 
+    /// <summary>A fix button was clicked (the main window opens the page).</summary>
+    public event Action<FixAction>? FixRequested;
+
     public RunCheckView()
     {
         InitializeComponent();
@@ -43,6 +46,8 @@ public partial class RunCheckView : UserControl
                             $"(at most {(SpeedTest.MaxDownloadBytes + SpeedTest.MaxUploadBytes) / 1_000_000} MB). " +
                             "Switch it off on a metered connection.";
         SpeedBox.IsChecked = Settings.Current.SpeedTest;
+        FixInfo.ToolTip = "The most likely causes of what Lag Ranger found, most likely first, and what you can do. " +
+                          "Lag Ranger changes nothing itself. A button only opens a page.";
         PastInfo.ToolTip = "Your last 20 checks, so you can see if the lag is new or always there. " +
                            "Only the time and the numbers are saved, on this PC only.";
         PastChecks.Changed += ShowPast;
@@ -173,7 +178,9 @@ public partial class RunCheckView : UserControl
         MoreButton.Content = "More info";
         MoreButton.Visibility = MoreLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var tip = link.Tip(result);
+        var fixes = Advice.For(result, link);
+        ShowFixes(fixes);
+        var tip = fixes.Count > 0 ? null : link.Tip(result); // the fixes already say it
         TipText.Text = tip ?? "";
         TipText.Visibility = tip is null ? Visibility.Collapsed : Visibility.Visible;
 
@@ -199,6 +206,65 @@ public partial class RunCheckView : UserControl
     {
         LastResult = null;
         ShowStart();
+    }
+
+    private bool _showAllFixes;
+
+    private void ShowFixes(IReadOnlyList<Fix> fixes)
+    {
+        _showAllFixes = false;
+        FixBox.Visibility = fixes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        FixRows.Children.Clear();
+        FixMoreRows.Children.Clear();
+        for (var i = 0; i < fixes.Count; i++)
+            (i == 0 ? FixRows : FixMoreRows).Children.Add(FixRow(i + 1, fixes[i]));
+        FixMoreRows.Visibility = Visibility.Collapsed;
+        FixMoreButton.Visibility = fixes.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        FixMoreButton.Content = $"Show all causes ({fixes.Count})";
+    }
+
+    /// <summary>One cause: number, cause, why (soft), what to do, and a button when a page can help.</summary>
+    private Grid FixRow(int number, Fix fix)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var badge = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+        badge.SetResourceReference(Border.BackgroundProperty, "SkyBrush");
+        var digit = new TextBlock { Text = number.ToString(), FontWeight = FontWeights.Bold, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        digit.SetResourceReference(TextBlock.ForegroundProperty, "OnSkyBrush");
+        badge.Child = digit;
+        grid.Children.Add(badge);
+
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = fix.Cause, FontSize = 16, FontWeight = FontWeights.SemiBold });
+        var why = new TextBlock { Text = fix.Why, FontSize = 14, Margin = new Thickness(0, 2, 0, 0) };
+        why.SetResourceReference(TextBlock.ForegroundProperty, "SoftBrush");
+        body.Children.Add(why);
+        var todo = new TextBlock { FontSize = 14, Margin = new Thickness(0, 4, 0, 0) };
+        todo.Inlines.Add(new System.Windows.Documents.Run("Fix: ") { FontWeight = FontWeights.Bold });
+        todo.Inlines.Add(new System.Windows.Documents.Run(fix.Todo));
+        body.Children.Add(todo);
+        if (fix.ActionText is { } text)
+        {
+            var button = new Button { Content = text, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            button.SetResourceReference(StyleProperty, "GhostButton");
+            button.Click += (_, _) => FixRequested?.Invoke(fix.Action);
+            var wrap = new WrapPanel();
+            wrap.Children.Add(button);
+            body.Children.Add(wrap);
+        }
+        Grid.SetColumn(body, 1);
+        grid.Children.Add(body);
+        return grid;
+    }
+
+    private void FixMore_Click(object sender, RoutedEventArgs e)
+    {
+        _showAllFixes = !_showAllFixes;
+        FixMoreRows.Visibility = _showAllFixes ? Visibility.Visible : Visibility.Collapsed;
+        FixMoreButton.Content = _showAllFixes ? "Show fewer" : $"Show all causes ({FixRows.Children.Count + FixMoreRows.Children.Count})";
     }
 
     private const int PastTop = 5;

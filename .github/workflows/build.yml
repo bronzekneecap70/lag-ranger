@@ -54,6 +54,18 @@ jobs:
           $count = (Get-ChildItem screenshots/self-test -Filter *.png).Count
           if ($count -lt 40) { throw "Only $count self-test pictures were saved (40 expected)." }
 
+      - name: Measure Each App helper (the build machine runs with admin rights)
+        shell: pwsh
+        run: |
+          $job = Start-Job { for ($i = 0; $i -lt 6; $i++) { Invoke-WebRequest 'https://speed.cloudflare.com/__down?bytes=25000000' -OutFile "$env:TEMP\lr-test.bin" } }
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--measure-apps', '6', "$PWD\screenshots\measure.json" -PassThru -Wait
+          Stop-Job $job; Remove-Job $job -Force
+          Get-Content screenshots/measure.json
+          if ($p.ExitCode -ne 0) { throw "The measure helper ended with code $($p.ExitCode)." }
+          $list = Get-Content screenshots/measure.json | ConvertFrom-Json
+          if (-not ($list | Where-Object { $_.DownBytesPerSecond -gt 100000 })) { throw 'The measure saw no program that downloads.' }
+
       - name: Log of the screenshot run
         if: always()
         shell: pwsh

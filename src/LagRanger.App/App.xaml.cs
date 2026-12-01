@@ -32,6 +32,16 @@ public partial class App : Application
             Settings.ReadOnly = true;
         }
 
+        // "Measure Each App" helper: started by Lag Ranger itself with admin rights. No window; measures, writes
+        // the file, closes. Lag Ranger's normal window never runs with admin.
+        var measure = Array.IndexOf(e.Args, "--measure-apps");
+        if (measure >= 0 && measure + 2 < e.Args.Length && int.TryParse(e.Args[measure + 1], out var seconds))
+        {
+            Log.Info("app", $"Measure helper start, version {AppInfo.Version}");
+            Shutdown(Network.AppMeter.RunHelper(seconds, Path.GetFullPath(e.Args[measure + 2])));
+            return;
+        }
+
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppInfo.Version}, {AppInfo.Windows}, {(Environment.Is64BitProcess ? "64" : "32")}-bit");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
