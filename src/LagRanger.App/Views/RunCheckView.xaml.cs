@@ -105,6 +105,12 @@ public partial class RunCheckView : UserControl
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _cancel?.Cancel();
 
+    /// <summary>Self-test run: starts a check as if the user clicked Run Check.</summary>
+    public void StartCheck() => Run_Click(this, new RoutedEventArgs());
+
+    /// <summary>Self-test run: stops a check as if the user clicked Stop.</summary>
+    public void StopCheck() => _cancel?.Cancel();
+
     private void ShowRunning()
     {
         StartCard.Visibility = Visibility.Collapsed;

@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         {
             Log.Info("window", $"Open, {(int)ActualWidth}x{(int)ActualHeight}, theme {(Theme.IsLight ? "light" : "dark")}, holiday {HolidayCostume.Current}");
             if (ScreenshotFolder is not null) await TakeScreenshotsAsync(ScreenshotFolder);
+            else if (SelfTestFolder is not null) await RunSelfTestAsync(SelfTestFolder);
         };
     }
 

@@ -44,6 +44,16 @@ jobs:
           $count = (Get-ChildItem screenshots -Filter *.png).Count
           if ($count -lt 44) { throw "Only $count screenshots were saved (44 expected)." }
 
+      - name: Self-test run (offline, no admin; the same run as on a real PC)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--self-test', 'screenshots/self-test' -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'The self-test did not finish in 5 minutes.' }
+          Get-Content screenshots/self-test/self-test.txt
+          if ($p.ExitCode -ne 0) { throw "The self-test ended with code $($p.ExitCode)." }
+          $count = (Get-ChildItem screenshots/self-test -Filter *.png).Count
+          if ($count -lt 40) { throw "Only $count self-test pictures were saved (40 expected)." }
+
       - name: Log of the screenshot run
         if: always()
         shell: pwsh

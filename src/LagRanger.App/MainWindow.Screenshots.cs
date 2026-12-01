@@ -26,7 +26,13 @@ public partial class MainWindow
         ("3-tall", 1080, 1880),
     };
 
-    private async Task TakeScreenshotsAsync(string folder)
+    private Task TakeScreenshotsAsync(string folder) =>
+        TakeScreenshotsAsync(folder, SampleResult(), new LinkInfo(LinkKind.WiFi, "Wi-Fi adapter", 866, 52, null),
+            SampleApps(), (23.4, 1.8), holidays: true);
+
+    /// <summary>Every page at the three sizes in both themes, with the given data. Closes the program at the end.</summary>
+    private async Task TakeScreenshotsAsync(string folder, CheckResult sample, LinkInfo wifi, IReadOnlyList<AppUse> apps,
+        (double Down, double Up) totals, bool holidays)
     {
         Directory.CreateDirectory(folder);
         SpeechBubble.Animate = false;
@@ -40,14 +46,12 @@ public partial class MainWindow
         canvas.Children.Add(root);
         Content = canvas;
 
-        var sample = SampleResult();
-        var wifi = new LinkInfo(LinkKind.WiFi, "Wi-Fi adapter", 866, 52, null);
         var pages = new (string Name, Action Show)[]
         {
             ("1-start", () => { RunTab.IsChecked = true; RunPage.ShowStartCard(); Nigel.Say(NigelLines.Catchphrases[0]); }),
             ("2-chase", () => { RunTab.IsChecked = true; RunPage.ShowChaseStill("Measuring your download speed...", 0.55); }),
             ("3-result", () => { RunTab.IsChecked = true; RunPage.ShowResult(sample, wifi); }),
-            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(SampleApps()); AppsPage.ShowTotals(23.4, 1.8); AppsPage.StopUpdates(); }),
+            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); }),
             ("5-connection", () => { LinkTab.IsChecked = true; LinkPage.Show(wifi); }),
         };
 
@@ -72,6 +76,12 @@ public partial class MainWindow
                 Save(Path.Combine(folder, $"{size}-{ThemeName(theme)}-6-menu.png"));
                 SettingsMenu.IsOpen = false;
             }
+        }
+
+        if (!holidays)
+        {
+            Application.Current.Shutdown(0);
+            return;
         }
 
         // Every holiday costume, normal window, dark

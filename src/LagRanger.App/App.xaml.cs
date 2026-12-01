@@ -22,6 +22,16 @@ public partial class App : Application
             Settings.ReadOnly = true;
         }
 
+        // Test run on a real PC (family rule 17): "LagRanger.exe --self-test <folder>". Offline, no admin,
+        // no questions; it saves pictures and self-test.txt, then closes.
+        var selfTest = Array.IndexOf(e.Args, "--self-test");
+        if (selfTest >= 0 && selfTest + 1 < e.Args.Length)
+        {
+            global::LagRanger.App.MainWindow.SelfTestFolder = Path.GetFullPath(e.Args[selfTest + 1]);
+            Settings.UseDefaults();
+            Settings.ReadOnly = true;
+        }
+
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppInfo.Version}, {AppInfo.Windows}, {(Environment.Is64BitProcess ? "64" : "32")}-bit");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
@@ -44,9 +54,9 @@ public partial class App : Application
         Log.Warn("app", $"Error {code}{(fatal ? " at start, program closes" : "")}");
         Log.Error("app", e.Exception);
         e.Handled = true;
-        if (global::LagRanger.App.MainWindow.ScreenshotFolder is not null)
+        if (global::LagRanger.App.MainWindow.ScreenshotFolder is not null || global::LagRanger.App.MainWindow.SelfTestFolder is not null)
         {
-            Current?.Shutdown(2); // build machine: no dialog that waits for a click
+            Current?.Shutdown(2); // build machine or unattended test run: no dialog that waits for a click
             return;
         }
         var message = $"Error code: {code}\n\n{root.GetType().Name}: {Log.Clean(root.Message)}\n\n" +
