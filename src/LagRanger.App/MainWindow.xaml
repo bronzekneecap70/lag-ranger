@@ -6,7 +6,7 @@
         Title="Lag Ranger" MinWidth="720" MinHeight="600"
         WindowStartupLocation="Manual"
         Background="{DynamicResource BgBrush}"
-        FontFamily="{StaticResource UiFont}"
+        FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource TextBrush}"
         Icon="pack://application:,,,/Assets/app.ico">
 
     <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}" SizeChanged="Root_SizeChanged">
@@ -76,10 +76,10 @@
                                             ToolTipService.InitialShowDelay="250" AutomationProperties.Name="Settings">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border x:Name="Box" CornerRadius="13" Padding="7,5" BorderThickness="1.5"
+                                                <Border x:Name="Box" CornerRadius="13" Padding="9,7" BorderThickness="1.5"
                                                         Background="Transparent" BorderBrush="{DynamicResource LineBrush}">
-                                                    <Path Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" Fill="{DynamicResource LimeBrush}"
-                                                          Data="M4,0h3v2h-3z M1,1h2v2h-2z M8,1h2v2h-2z M2,2h7v7h-7z M0,4h2v3h-2z M9,4h2v3h-2z M1,8h2v2h-2z M8,8h2v2h-2z M4,9h3v2h-3z"/>
+                                                    <Path Width="12" Height="12" Stretch="None" SnapsToDevicePixels="True" Fill="{DynamicResource LimeBrush}"
+                                                          Data="F1 M4,0h4v1h-4z M1,1h2v1h-2z M4,1h4v1h-4z M9,1h2v1h-2z M1,2h10v1h-10z M2,3h8v1h-8z M0,4h4v1h-4z M8,4h4v1h-4z M0,5h4v1h-4z M8,5h4v1h-4z M0,6h4v1h-4z M8,6h4v1h-4z M0,7h4v1h-4z M8,7h4v1h-4z M2,8h8v1h-8z M1,9h10v1h-10z M1,10h2v1h-2z M4,10h4v1h-4z M9,10h2v1h-2z M4,11h4v1h-4z"/>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
@@ -95,7 +95,7 @@
                                 </StackPanel>
                                 <Popup x:Name="SettingsMenu" PlacementTarget="{Binding ElementName=GearButton}" Placement="Bottom"
                                        VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1.5"
+                                    <Border TextElement.Foreground="{DynamicResource TextBrush}" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1.5"
                                             CornerRadius="10" Padding="10" MinWidth="250" MaxWidth="330">
                                         <StackPanel>
                                             <TextBlock Text="SETTINGS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource SkyBrush}" Margin="10,2,0,8"/>

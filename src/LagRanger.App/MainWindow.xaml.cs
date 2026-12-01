@@ -51,22 +51,27 @@ public partial class MainWindow : Window
         };
     }
 
-    private static StackPanel TabText(string glyph, PageId page)
+    /// <summary>Tab content: icon plus title. The title wraps when the sidebar is too narrow for it.</summary>
+    private static Grid TabText(string glyph, PageId page)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        panel.Children.Add(new TextBlock
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var icon = new TextBlock
         {
             Text = glyph, FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"), FontSize = 15,
-            Margin = new Thickness(0, 1, 12, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap,
-        });
-        var text = new TextBlock { Text = Pages.Title(page), VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(text);
-        foreach (TextBlock t in panel.Children)
+            Margin = new Thickness(0, 2, 12, 0), VerticalAlignment = VerticalAlignment.Top, TextWrapping = TextWrapping.NoWrap,
+        };
+        var text = new TextBlock { Text = Pages.Title(page), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(icon);
+        grid.Children.Add(text);
+        foreach (TextBlock t in grid.Children)
             t.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground")
             {
                 RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1),
             });
-        return panel;
+        return grid;
     }
 
     /// <summary>

@@ -135,10 +135,10 @@ public partial class RunCheckView : UserControl
     public void ShowResult(CheckResult result, LinkInfo link)
     {
         LastResult = result;
-        Driving?.Invoke(false);
         ChaseCard.Visibility = Visibility.Collapsed;
         StartCard.Visibility = Visibility.Collapsed;
         ResultCard.Visibility = Visibility.Visible;
+        Driving?.Invoke(false); // after the cards change, so the corner Nigel sees the chase has ended
 
         HeadlineText.Text = result.Headline;
         PlaceText.Text = result.PlaceText ?? "";
@@ -177,6 +177,7 @@ public partial class RunCheckView : UserControl
         Progress.Value = fraction;
         Chase.ShowStill(10);
         ChaseBubble.Say(NigelLines.Chase[0]);
+        Driving?.Invoke(true);
     }
 
     public void ShowStartCard()

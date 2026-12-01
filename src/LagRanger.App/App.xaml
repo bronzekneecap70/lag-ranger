@@ -37,9 +37,8 @@
 
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
+        <!-- Color and font come from the parent (window, button, tooltip), so button texts keep the button's look. -->
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-            <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 

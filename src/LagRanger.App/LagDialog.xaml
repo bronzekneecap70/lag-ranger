@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lag Ranger" SizeToContent="WidthAndHeight" MinWidth="380" MaxWidth="600"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{DynamicResource BgBrush}" FontFamily="{StaticResource UiFont}"
+        Background="{DynamicResource BgBrush}" FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource TextBrush}"
         Icon="pack://application:,,,/Assets/app.ico">
     <!-- A normal dialog (not animated). It grows to fit its text; buttons wrap. -->
     <StackPanel>
