@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>LagRanger.App</RootNamespace>
+    <AssemblyName>LagRanger</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <Product>Lag Ranger</Product>
+    <Company>Lag Ranger</Company>
+    <Description>Finds out why your internet lags: ping, packet loss, Wi-Fi or cable, and what uses your bandwidth.</Description>
+    <Version>0.1.0</Version>
+
+    <!-- Reproducible build without local paths or debug files in the .exe. -->
+    <PathMap>$(MSBuildProjectDirectory)=/src/app</PathMap>
+    <DebugType>none</DebugType>
+
+    <!-- One portable .exe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LagRanger.Core\LagRanger.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <!-- Fonts, downloaded at build time by assets/fetch_fonts.py (SIL Open Font License 1.1). -->
+    <Resource Include="..\..\assets\fonts\LilitaOne-Regular.ttf" Link="Assets\Fonts\LilitaOne-Regular.ttf" />
+    <Resource Include="..\..\assets\fonts\Jersey10-Regular.ttf" Link="Assets\Fonts\Jersey10-Regular.ttf" />
+    <Resource Include="..\..\assets\fonts\Nunito-Regular.ttf" Link="Assets\Fonts\Nunito-Regular.ttf" />
+    <Resource Include="..\..\assets\fonts\Nunito-SemiBold.ttf" Link="Assets\Fonts\Nunito-SemiBold.ttf" />
+    <Resource Include="..\..\assets\fonts\Nunito-Bold.ttf" Link="Assets\Fonts\Nunito-Bold.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\*-OFL.txt" Link="Assets\Fonts\%(Filename)%(Extension)" LogicalName="licenses/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

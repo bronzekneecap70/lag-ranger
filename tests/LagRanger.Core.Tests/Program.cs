@@ -1,0 +1,150 @@
+using LagRanger.Core;
+
+var failed = 0;
+var passed = 0;
+
+void Check(string name, bool ok)
+{
+    if (ok) passed++;
+    else { failed++; Console.WriteLine("FAIL  " + name); }
+}
+
+// ---- Rating ----
+Check("ping 24 ms is good", Rating.Rate(Metric.Ping, 24) == Level.Good);
+Check("ping 40 ms (on the limit) is good", Rating.Rate(Metric.Ping, 40) == Level.Good);
+Check("ping 60 ms is fair", Rating.Rate(Metric.Ping, 60) == Level.Fair);
+Check("ping 150 ms is bad", Rating.Rate(Metric.Ping, 150) == Level.Bad);
+Check("2 % loss is fair (sheet: DODGY)", Rating.Tag(Rating.Rate(Metric.PacketLoss, 2)) == "DODGY");
+Check("0 % loss is BONZER", Rating.Tag(Rating.Rate(Metric.PacketLoss, 0)) == "BONZER");
+Check("5 % loss is CROOK", Rating.Tag(Rating.Rate(Metric.PacketLoss, 5)) == "CROOK");
+Check("100 Mbps download is good", Rating.Rate(Metric.Download, 100) == Level.Good);
+Check("8 Mbps download is bad", Rating.Rate(Metric.Download, 8) == Level.Bad);
+Check("upload 5 Mbps is fair", Rating.Rate(Metric.Upload, 5) == Level.Fair);
+Check("format ms", Rating.Format(Metric.Ping, 23.6) == "24 ms");
+Check("format small loss", Rating.Format(Metric.PacketLoss, 0.5) == "0.5 %");
+Check("format Mbps", Rating.Format(Metric.Download, 18.2) == "18 Mbps");
+Check("format slow Mbps", Rating.Format(Metric.Upload, 2.34) == "2.3 Mbps");
+Check("every tag has a hover text", Enum.GetValues<Level>().All(l => Rating.TagHelp(l).Length > 20));
+Check("every measure has a hover text", Enum.GetValues<Metric>().All(m => Rating.Help(m).Length > 20));
+
+// ---- PingStats ----
+var stats = PingStats.From(new double?[] { 20, 30, null, 20 });
+Check("loss 25 %", Math.Abs(stats.LossPercent - 25) < 0.001);
+Check("average of answers", Math.Abs(stats.AverageMs - 23.333) < 0.01);
+Check("jitter = average change", Math.Abs(stats.JitterMs - 10) < 0.001);
+Check("min/max", stats.MinMs == 20 && stats.MaxMs == 30);
+var none = PingStats.From(new double?[] { null, null });
+Check("no answer", none.NoAnswer && none.LossPercent == 100);
+Check("empty list does not crash", PingStats.From(Array.Empty<double?>()).LossPercent == 0);
+
+// ---- CheckResult ----
+PingStats Good() => PingStats.From(Enumerable.Repeat<double?>(2, 10).ToList());
+PingStats Net(double ms, int lost = 0) =>
+    PingStats.From(Enumerable.Range(0, 20).Select(i => i < lost ? (double?)null : ms).ToList());
+
+var allGood = new CheckResult(Good(), Net(24), 200, 20, LinkKind.Cable);
+Check("all good: overall good", allGood.Overall == Level.Good && allGood.Place == ProblemPlace.None);
+Check("main lines: ping, loss, download (owner pick 1A)",
+    allGood.MainLines.Select(l => l.Kind).SequenceEqual(new[] { Metric.Ping, Metric.PacketLoss, Metric.Download }));
+Check("jitter and upload are under More info", allGood.MoreLines.Select(l => l.Kind).SequenceEqual(new[] { Metric.Jitter, Metric.Upload }));
+
+var wifiLoss = new CheckResult(PingStats.From(new double?[] { 3, null, 40, 2, 5, null, 3, 2, 60, 2 }), Net(30, 2), 80, 10, LinkKind.WiFi);
+Check("router loses pings: home network", wifiLoss.Place == ProblemPlace.HomeNetwork);
+Check("home network on Wi-Fi names the Wi-Fi", wifiLoss.PlaceText!.Contains("Wi-Fi"));
+Check("loss headline", wifiLoss.Headline.Contains("lost"));
+
+var ispProblem = new CheckResult(Good(), Net(130), 80, 10, LinkKind.Cable);
+Check("router fine, internet slow: past the router", ispProblem.Place == ProblemPlace.Internet);
+Check("high ping headline", ispProblem.Headline.Contains("ping is high"));
+
+var noNet = new CheckResult(PingStats.From(new double?[] { null, null }), PingStats.From(new double?[] { null, null }), null, null, LinkKind.None);
+Check("nothing answers: no network", noNet.Place == ProblemPlace.NoNetwork && noNet.Overall == Level.Bad);
+var noInternet = new CheckResult(Good(), PingStats.From(new double?[] { null, null }), null, null, LinkKind.Cable);
+Check("router answers, internet not: no internet", noInternet.Place == ProblemPlace.NoInternet);
+Check("no ping line when nothing answers", noInternet.MainLines.All(l => l.Kind != Metric.Ping));
+Check("no router known: internet problem", new CheckResult(null, Net(130), null, null, LinkKind.Other).Place == ProblemPlace.Internet);
+var home = new CheckResult(Good(), Good(), null, null, LinkKind.WiFi, HomeOnly: true);
+Check("offline: home network only", home.Place == ProblemPlace.None && home.Headline.Contains("Go online"));
+var homeBad = new CheckResult(Net(3, 4), Net(3, 4), null, null, LinkKind.WiFi, HomeOnly: true);
+Check("offline: router loses pings = home network", homeBad.Place == ProblemPlace.HomeNetwork);
+Check("Mbps math", Math.Abs(CheckResult.Mbps(25_000_000, TimeSpan.FromSeconds(2)) - 100) < 0.001);
+Check("Mbps zero time", CheckResult.Mbps(10, TimeSpan.Zero) == 0);
+
+// ---- Wi-Fi or cable ----
+Check("cable tip", new LinkInfo(LinkKind.Cable, "x", 1000, null, null).Tip()!.Contains("cable"));
+Check("weak Wi-Fi tip", new LinkInfo(LinkKind.WiFi, "x", 300, 30, "5 GHz").Tip()!.Contains("weak"));
+Check("Wi-Fi + home problem tip", new LinkInfo(LinkKind.WiFi, "x", 300, 90, null).Tip(wifiLoss)!.Contains("Plug in a cable"));
+Check("signal levels", new LinkInfo(LinkKind.WiFi, "x", null, 80, null).SignalLevel == Level.Good
+                       && new LinkInfo(LinkKind.WiFi, "x", null, 50, null).SignalLevel == Level.Fair);
+
+// ---- App traffic ----
+var apps = new[]
+{
+    new AppUse("Cloud backup", 3, 2_250_000), new AppUse("Game", 2, 40_000), new AppUse("Browser", 12, 100_000),
+    new AppUse("Idle", 0, null),
+};
+var top = AppTraffic.Top(apps, 5);
+Check("top sorts by traffic", top[0].Name == "Cloud backup" && top.Count == 3);
+Check("18 Mbps backup is hogging", AppTraffic.IsHogging(top[0], apps));
+Check("small app is not hogging", !AppTraffic.IsHogging(top[1], apps));
+var counted = AppTraffic.Top(new[] { new AppUse("A", 1, null), new AppUse("B", 9, null) }, 5);
+Check("without a measure, sort by connections", counted[0].Name == "B");
+var merged = AppTraffic.Merge(new[] { new AppUse("chrome", 4, null), new AppUse("Chrome", 6, null) });
+Check("merge processes of one program", merged.Count == 1 && merged[0].Connections == 10 && merged[0].BytesPerSecond is null);
+
+// ---- Title case (family rule 15) ----
+Check("title case: Report a Bug", TitleCase.Is("Report a Bug") && !TitleCase.Is("Report a bug"));
+Check("title case: first word always capital", TitleCase.Apply("a test") == "A Test");
+foreach (var page in Pages.All)
+{
+    Check($"tab name in title case: {Pages.Title(page)}", TitleCase.Is(Pages.Title(page)));
+    Check($"tab has a short line: {page}", Pages.Line(page).Length is > 10 and < 80);
+    Check($"tab has a hover text: {page}", Pages.Help(page).Length > 20);
+}
+
+// ---- Holidays ----
+Check("Easter 2026 = April 5", Holidays.EasterSunday(2026) == new DateOnly(2026, 4, 5));
+Check("Thanksgiving 2026 = Nov 26", Holidays.FourthThursdayOfNovember(2026) == new DateOnly(2026, 11, 26));
+Check("7 days before Christmas", Holidays.Active(new DateOnly(2026, 12, 18)) == Holiday.Christmas);
+Check("8 days before Christmas: none", Holidays.Active(new DateOnly(2026, 12, 17)) == Holiday.None);
+Check("Dec 26: Christmas (1 day after)", Holidays.Active(new DateOnly(2026, 12, 26)) == Holiday.Christmas);
+Check("Dec 28: New Year is nearer", Holidays.Active(new DateOnly(2026, 12, 28)) == Holiday.NewYear);
+Check("Jan 2: New Year", Holidays.Active(new DateOnly(2027, 1, 2)) == Holiday.NewYear);
+Check("Jan 3: none", Holidays.Active(new DateOnly(2027, 1, 3)) == Holiday.None);
+Check("July 1: 4th of July", Holidays.Active(new DateOnly(2026, 7, 1)) == Holiday.July4);
+Check("parse holiday", Holidays.Parse("Halloween") == Holiday.Halloween && Holidays.Parse("nope") is null && Holidays.Parse("none") == Holiday.None);
+foreach (var h in Holidays.All)
+    Check($"holiday sayings: {h}", NigelLines.ForHoliday(h).Count >= 4);
+
+// ---- Nigel's voice ----
+var allLines = NigelLines.Catchphrases.Concat(NigelLines.Idle).Concat(NigelLines.Chase).Concat(NigelLines.Clicked)
+    .Concat(Holidays.All.SelectMany(NigelLines.ForHoliday)).ToList();
+Check("about 25 idle sayings", NigelLines.Idle.Count >= 25);
+Check("Nigel speaks in the first person: never his own name",
+    allLines.All(l => !l.Contains("Nigel", StringComparison.OrdinalIgnoreCase)));
+Check("lines fit the bubble", allLines.All(l => l.Length <= 90));
+Check("no line twice", allLines.Distinct().Count() == allLines.Count);
+var rnd = new Random(1);
+var first = NigelLines.ForChase(rnd, null);
+Check("a new chase line each run", Enumerable.Range(0, 20).All(_ => NigelLines.ForChase(rnd, first) != first));
+foreach (var r in new[] { allGood, wifiLoss, ispProblem, noNet, noInternet })
+    Check($"result line for {r.Place}", NigelLines.ForResult(r).Length > 10);
+
+// ---- Privacy ----
+var dirty = @"Error in C:\Users\Kim\AppData\Local\LagRanger at KIM-PC, router 192.168.1.1, adapter 00-1A-2B-3C-4D-5E, user kim";
+var clean = LogText.Clean(dirty, "Kim", "KIM-PC");
+Check("log: user folder hidden", !clean.Contains(@"Users\Kim") && clean.Contains(@"Users\<user>"));
+Check("log: user name hidden", !clean.Contains("kim", StringComparison.OrdinalIgnoreCase));
+Check("log: PC name hidden", !clean.Contains("KIM-PC"));
+Check("log: local address hidden", !clean.Contains("192.168.1.1"));
+Check("log: hardware address hidden", !clean.Contains("4D-5E"));
+Check("log: public test server stays", LogText.Clean("ping 1.1.1.1", "x", "y").Contains("1.1.1.1"));
+
+// ---- Reports ----
+var bug = Reports.BugText("It crashed.", "0.1.0", "Windows 11", Enumerable.Range(0, 100).Select(i => "line " + i));
+Check("bug report keeps only the last log lines", bug.Contains("line 99") && !bug.Contains("line 39\n"));
+Check("bug report without a log", !Reports.BugText("x", "1", "w", null).Contains("Log"));
+Check("subject is short", Reports.Subject(new string('a', 100)).Length == 60);
+
+Console.WriteLine($"{passed} passed, {failed} failed");
+return failed == 0 ? 0 : 1;

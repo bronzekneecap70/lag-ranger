@@ -1,0 +1,109 @@
+namespace LagRanger.Core;
+
+/// <summary>Where a connection problem most likely is.</summary>
+public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork }
+
+/// <summary>One line on the result card.</summary>
+public sealed record ResultLine(Metric Kind, double Value)
+{
+    public Level Level => Rating.Rate(Kind, Value);
+    public string Name => Rating.Name(Kind);
+    public string Text => Rating.Format(Kind, Value);
+    public string Tag => Rating.Tag(Level);
+}
+
+/// <summary>
+/// Everything one Run Check found. Router = pings to the user's own router (home network).
+/// Internet = pings to large public servers. Speeds are null when the speed test did not run.
+/// HomeOnly = the user is offline: only the router was checked, and Internet holds the router's pings.
+/// </summary>
+public sealed record CheckResult(PingStats? Router, PingStats Internet, double? DownloadMbps, double? UploadMbps, LinkKind Link,
+    bool HomeOnly = false)
+{
+    /// <summary>The short result: ping, packet loss and speed (owner pick 1A). Jitter shows under "More info".</summary>
+    public IReadOnlyList<ResultLine> MainLines
+    {
+        get
+        {
+            var lines = new List<ResultLine>();
+            if (!Internet.NoAnswer) lines.Add(new ResultLine(Metric.Ping, Internet.AverageMs));
+            lines.Add(new ResultLine(Metric.PacketLoss, Internet.LossPercent));
+            if (DownloadMbps is { } down) lines.Add(new ResultLine(Metric.Download, down));
+            return lines;
+        }
+    }
+
+    /// <summary>The extra lines behind "More info".</summary>
+    public IReadOnlyList<ResultLine> MoreLines
+    {
+        get
+        {
+            var lines = new List<ResultLine>();
+            if (Internet.Received > 1) lines.Add(new ResultLine(Metric.Jitter, Internet.JitterMs));
+            if (UploadMbps is { } up) lines.Add(new ResultLine(Metric.Upload, up));
+            return lines;
+        }
+    }
+
+    public Level Overall => Internet.NoAnswer ? Level.Bad : Rating.Worst(MainLines.Concat(MoreLines).Select(l => l.Level));
+
+    /// <summary>
+    /// Where the problem is. When the router itself loses pings or answers slowly, the problem is inside the home
+    /// (often Wi-Fi). When the router is fine but the internet servers are not, it is past the router.
+    /// </summary>
+    public ProblemPlace Place
+    {
+        get
+        {
+            if (HomeOnly) return Internet.NoAnswer ? ProblemPlace.NoNetwork : Overall == Level.Good ? ProblemPlace.None : ProblemPlace.HomeNetwork;
+            if (Router is { NoAnswer: true } && Internet.NoAnswer) return ProblemPlace.NoNetwork;
+            if (Internet.NoAnswer) return ProblemPlace.NoInternet;
+            if (Overall == Level.Good) return ProblemPlace.None;
+            if (Router is { } r && (r.LossPercent > Rating.LossGoodPercent || r.AverageMs > 20 || r.JitterMs > Rating.JitterGoodMs))
+                return ProblemPlace.HomeNetwork;
+            return ProblemPlace.Internet;
+        }
+    }
+
+    /// <summary>The one short line at the top of the result (never more than one sentence or two).</summary>
+    public string Headline
+    {
+        get
+        {
+            switch (Place)
+            {
+                case ProblemPlace.NoNetwork: return "Your PC is not connected to a network.";
+                case ProblemPlace.NoInternet: return "Your network works, but the internet does not answer.";
+                case ProblemPlace.None: return HomeOnly
+                    ? "Your home network is fine. Go online to check the internet too."
+                    : "Your connection is good for games, calls and streaming.";
+            }
+            var worst = MainLines.Concat(MoreLines).OrderByDescending(l => l.Level).ThenBy(l => (int)l.Kind).First();
+            var what = worst.Kind switch
+            {
+                Metric.PacketLoss => "Some data gets lost on the way. That causes lag spikes.",
+                Metric.Ping => "Your ping is high. Games react late.",
+                Metric.Jitter => "Your ping jumps up and down. Games can stutter.",
+                Metric.Download => "Your download speed is low. Streams and downloads are slow.",
+                _ => "Your upload speed is low. Calls and streams can break up.",
+            };
+            return what;
+        }
+    }
+
+    /// <summary>The line under the headline: where the problem is.</summary>
+    public string? PlaceText => Place switch
+    {
+        ProblemPlace.HomeNetwork => Link == LinkKind.WiFi
+            ? "The problem starts between your PC and your router. Wi-Fi is the most likely cause."
+            : "The problem starts between your PC and your router.",
+        ProblemPlace.Internet => "Your home network is fine. The problem is past your router, at your internet provider or further away.",
+        ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
+        ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",
+        _ => null,
+    };
+
+    /// <summary>Megabits per second from a byte count and a time.</summary>
+    public static double Mbps(long bytes, TimeSpan time) =>
+        time <= TimeSpan.Zero ? 0 : bytes * 8 / 1_000_000.0 / time.TotalSeconds;
+}

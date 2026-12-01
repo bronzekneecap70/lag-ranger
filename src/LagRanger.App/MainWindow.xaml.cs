@@ -1,0 +1,245 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using LagRanger.App.Controls;
+using LagRanger.App.Services;
+using LagRanger.Core;
+
+namespace LagRanger.App;
+
+/// <summary>
+/// The main window, in the Pixel Posse family layout: program name top left, Online/Offline with the gear next
+/// to it, tabs in the sidebar, the page in the middle, and Nigel in his own column at the bottom right.
+/// A window taller than wide turns the sidebar into a top bar. A narrow window lets Nigel step out.
+/// </summary>
+public partial class MainWindow : Window
+{
+    private const double NigelColumnWidth = 300;
+    private const double MinPageWidth = 520;
+    private bool _tall;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Theme.Attach(this);
+        PlaceOnPrimaryScreen();
+
+        RunTab.Content = TabText("", PageId.RunCheck);
+        AppsTab.Content = TabText("", PageId.WhatUsesMyInternet);
+        LinkTab.Content = TabText("", PageId.MyConnection);
+        RunTab.ToolTip = Pages.Help(PageId.RunCheck);
+        AppsTab.ToolTip = Pages.Help(PageId.WhatUsesMyInternet);
+        LinkTab.ToolTip = Pages.Help(PageId.MyConnection);
+        VersionText.Text = "Version " + AppInfo.Version;
+
+        RunPage.AskToGoOnline = AskToGoOnline;
+        RunPage.Say += Nigel.Say;
+        RunPage.Driving += _ => UpdateNigel();
+        LinkPage.LastResult = () => RunPage.LastResult;
+
+        Online.Changed += UpdateOnline;
+        Theme.Changed += UpdateMenuTexts;
+        HolidayCostume.Changed += UpdateMenuTexts;
+        UpdateOnline();
+        UpdateMenuTexts();
+
+        Loaded += async (_, _) =>
+        {
+            Log.Info("window", $"Open, {(int)ActualWidth}x{(int)ActualHeight}, theme {(Theme.IsLight ? "light" : "dark")}, holiday {HolidayCostume.Current}");
+            if (ScreenshotFolder is not null) await TakeScreenshotsAsync(ScreenshotFolder);
+        };
+    }
+
+    private static StackPanel TabText(string glyph, PageId page)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(new TextBlock
+        {
+            Text = glyph, FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"), FontSize = 15,
+            Margin = new Thickness(0, 1, 12, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap,
+        });
+        var text = new TextBlock { Text = Pages.Title(page), VerticalAlignment = VerticalAlignment.Center };
+        panel.Children.Add(text);
+        foreach (TextBlock t in panel.Children)
+            t.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground")
+            {
+                RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1),
+            });
+        return panel;
+    }
+
+    /// <summary>
+    /// Family rule: open on the primary display, centered, at a size that fits it. A vertical (tall) primary
+    /// display gets a tall window.
+    /// </summary>
+    private void PlaceOnPrimaryScreen()
+    {
+        var area = SystemParameters.WorkArea; // the primary display, without the taskbar
+        var tallScreen = area.Height > area.Width;
+        Width = Math.Max(MinWidth, Math.Min(tallScreen ? area.Width * 0.92 : 1320, area.Width * 0.92));
+        Height = Math.Max(MinHeight, Math.Min(tallScreen ? area.Height * 0.85 : 860, area.Height * 0.92));
+        Left = area.Left + (area.Width - Width) / 2;
+        Top = area.Top + (area.Height - Height) / 2;
+    }
+
+    // ---------------- Layout ----------------
+
+    private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var tall = e.NewSize.Height > e.NewSize.Width;
+        if (tall != _tall || !IsLoaded) SetTall(tall);
+        Nigel.FitTo(e.NewSize.Height);
+        UpdateNigel();
+    }
+
+    /// <summary>Taller than wide: the sidebar becomes a top bar, and the tabs go side by side.</summary>
+    private void SetTall(bool tall)
+    {
+        _tall = tall;
+        BrandHolder.Content = TopBrandHolder.Content = TabsHolder.Content = TopTabsHolder.Content = null;
+        if (tall)
+        {
+            TopBrandHolder.Content = Brand;
+            TopTabsHolder.Content = Tabs;
+            Tabs.Orientation = Orientation.Horizontal;
+            foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 8, 0);
+            SideColumn.Width = new GridLength(0);
+            Grid.SetColumn(Sidebar, 0);
+            Grid.SetColumnSpan(Sidebar, 2);
+            Grid.SetRowSpan(Sidebar, 1);
+            Sidebar.BorderThickness = new Thickness(0, 0, 0, 1);
+            Grid.SetRow(Main, 1);
+            Grid.SetRowSpan(Main, 1);
+            Grid.SetColumn(Main, 0);
+            Grid.SetColumnSpan(Main, 2);
+            SideDock.Visibility = Visibility.Collapsed;
+            TopBar.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            BrandHolder.Content = Brand;
+            TabsHolder.Content = Tabs;
+            Tabs.Orientation = Orientation.Vertical;
+            foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 0, 6);
+            SideColumn.Width = new GridLength(260);
+            Grid.SetColumnSpan(Sidebar, 1);
+            Grid.SetRowSpan(Sidebar, 2);
+            Sidebar.BorderThickness = new Thickness(0, 0, 1, 0);
+            Grid.SetRow(Main, 0);
+            Grid.SetRowSpan(Main, 2);
+            Grid.SetColumn(Main, 1);
+            Grid.SetColumnSpan(Main, 1);
+            TopBar.Visibility = Visibility.Collapsed;
+            SideDock.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>When the page gets too narrow, Nigel steps out of the way (his column closes).</summary>
+    private void Main_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNigel();
+
+    private void UpdateNigel()
+    {
+        var column = Math.Max(NigelColumnWidth, Nigel.SpriteWidth + 40);
+        var room = Main.ActualWidth - column >= MinPageWidth;
+        NigelColumn.Width = new GridLength(room ? column : 0);
+        // While the check runs, Nigel is in the jeep: his corner stays empty (the column keeps its width).
+        Nigel.Visibility = !room ? Visibility.Collapsed : RunPage.IsDriving ? Visibility.Hidden : Visibility.Visible;
+    }
+
+    // ---------------- Tabs ----------------
+
+    private void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized || RunPage is null) return;
+        RunPage.Visibility = RunTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        AppsPage.Visibility = AppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        LinkPage.Visibility = LinkTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        Scroller.ScrollToTop();
+    }
+
+    // ---------------- Online / Offline ----------------
+
+    private void UpdateOnline()
+    {
+        var on = Online.IsOn;
+        OnlineText.Text = on ? "Online" : "Offline";
+        OnlineButton.SetResourceReference(ForegroundProperty, on ? "GoodBrush" : "BadBrush");
+        OnlineButton.SetResourceReference(BackgroundProperty, on ? "GoodTagBrush" : "BadTagBrush");
+        OnlineButton.SetResourceReference(BorderBrushProperty, on ? "GoodBrush" : "BadBrush");
+        OnlineButton.ToolTip = on
+            ? "Online: Run Check pings your router and two big internet servers (Cloudflare and Google) and can run the speed test. Click to go offline."
+            : "Offline: Lag Ranger talks only to your own router. Click to go online for the full check.";
+    }
+
+    private void Online_Click(object sender, RoutedEventArgs e)
+    {
+        if (Online.IsOn) Online.Set(false);
+        else AskToGoOnline();
+    }
+
+    /// <summary>The user decides before Lag Ranger uses the internet. Returns true when online.</summary>
+    public bool AskToGoOnline()
+    {
+        if (Online.IsOn) return true;
+        var choice = LagDialog.Show(this, "Go online?",
+            "For the full check, Lag Ranger sends small pings to two big public servers (Cloudflare 1.1.1.1 and Google 8.8.8.8) " +
+            "and, if you want, downloads and uploads test data with Cloudflare's speed test.\n\n" +
+            "It sends nothing about you: no name, no PC name, no list of programs.",
+            new[] { "Go Online", "Stay Offline" });
+        if (choice == DialogChoice.First) Online.Set(true);
+        return Online.IsOn;
+    }
+
+    // ---------------- Settings menu ----------------
+
+    private void Gear_Click(object sender, RoutedEventArgs e) => SettingsMenu.IsOpen = !SettingsMenu.IsOpen;
+
+    private void UpdateMenuTexts()
+    {
+        ThemeButton.Content = Theme.ChoiceText;
+        CostumeButton.Content = Settings.Current.HolidayCostumes ? "Holiday Costumes: On" : "Holiday Costumes: Off";
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e) => Theme.Next();
+
+    private void Costume_Click(object sender, RoutedEventArgs e) => HolidayCostume.SetEnabled(!Settings.Current.HolidayCostumes);
+
+    private async void Bug_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        await ReportDialog.ShowAsync(this, bug: true);
+    }
+
+    private async void Idea_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        await ReportDialog.ShowAsync(this, bug: false);
+    }
+
+    private void Logs_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        try
+        {
+            Directory.CreateDirectory(AppData.LogFolder);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppData.LogFolder}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            LagDialog.Info(this, "Logs", "The logs folder could not be opened. It is here:\n" + AppData.LogFolder);
+        }
+    }
+
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        var bust = new PixelSprite { Frame = "bust", Scale = 3, HorizontalAlignment = HorizontalAlignment.Left };
+        LagDialog.Show(this, "About Lag Ranger",
+            $"Version {AppInfo.Version}\n\n" +
+            "Lag Ranger finds out why your internet lags. It checks ping, packet loss, Wi-Fi or cable, and which programs use your internet.\n\n" +
+            "Fonts: Lilita One, Nunito and Jersey 10 (SIL Open Font License 1.1).\n" +
+            "Part of the Pixel Posse family.",
+            new[] { "OK" }, bust);
+    }
+}

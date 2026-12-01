@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Art, icon and fonts
+        run: |
+          pip install pillow fonttools
+          python assets/make_art.py
+          python assets/fetch_fonts.py
+          git diff --exit-code -- src/LagRanger.App/Art/NigelArt.g.cs
+
+      - name: Test core logic
+        run: dotnet run --project tests/LagRanger.Core.Tests -c Release
+
+      - name: Publish portable exe
+        run: dotnet publish src/LagRanger.App -c Release -o out
+
+      - name: Layout screenshots (window, wide, tall; dark and light; holidays)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--screenshots', 'screenshots' -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'The screenshot run did not finish in 5 minutes.' }
+          if ($p.ExitCode -ne 0) { throw "The screenshot run ended with code $($p.ExitCode)." }
+          $count = (Get-ChildItem screenshots -Filter *.png).Count
+          if ($count -lt 44) { throw "Only $count screenshots were saved (44 expected)." }
+
+      - name: Log of the screenshot run
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA/LagRanger/logs/*.log" -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LagRanger
+          path: out/LagRanger.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/

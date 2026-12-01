@@ -1,0 +1,41 @@
+<UserControl x:Class="LagRanger.App.Views.AppsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}"/>
+            <ContentControl x:Name="TitleInfo" Style="{StaticResource InfoMark}" Margin="10,6,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="LineText" Style="{StaticResource PageLine}"/>
+
+        <!-- Total traffic of the PC right now -->
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <WrapPanel>
+                <StackPanel Margin="0,0,40,4">
+                    <TextBlock Style="{StaticResource Soft}" Text="Download now"/>
+                    <TextBlock x:Name="DownText" FontFamily="{StaticResource TitleFont}" FontSize="28" Text="..."/>
+                </StackPanel>
+                <StackPanel Margin="0,0,24,4">
+                    <TextBlock Style="{StaticResource Soft}" Text="Upload now"/>
+                    <TextBlock x:Name="UpText" FontFamily="{StaticResource TitleFont}" FontSize="28" Text="..."/>
+                </StackPanel>
+                <ContentControl x:Name="NowInfo" Style="{StaticResource InfoMark}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+            </WrapPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock Style="{StaticResource CardTitle}" Text="Top programs"/>
+                    <ContentControl x:Name="ListInfo" Style="{StaticResource InfoMark}"/>
+                </StackPanel>
+                <StackPanel x:Name="Rows"/>
+                <TextBlock x:Name="EmptyText" Style="{StaticResource Soft}" FontSize="15" Visibility="Collapsed"
+                           Text="No program uses the internet right now."/>
+                <StackPanel x:Name="MoreRows" Visibility="Collapsed"/>
+                <Button x:Name="MoreButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="More_Click"
+                        Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

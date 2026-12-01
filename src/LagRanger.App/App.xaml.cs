@@ -1,0 +1,70 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using LagRanger.App.Services;
+
+namespace LagRanger.App;
+
+public partial class App : Application
+{
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        DispatcherUnhandledException += OnUnhandledException;
+
+        // Layout check for test builds: "LagRanger.exe --screenshots <folder>" saves every page at three window
+        // sizes in both themes, then closes. It uses fresh settings and saves nothing else.
+        var shots = Array.IndexOf(e.Args, "--screenshots");
+        if (shots >= 0 && shots + 1 < e.Args.Length)
+        {
+            global::LagRanger.App.MainWindow.ScreenshotFolder = Path.GetFullPath(e.Args[shots + 1]);
+            Settings.UseDefaults();
+            Settings.ReadOnly = true;
+        }
+
+        Log.CleanUpOldFiles();
+        Log.Info("app", $"Start, version {AppInfo.Version}, {AppInfo.Windows}, {(Environment.Is64BitProcess ? "64" : "32")}-bit");
+        Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
+
+        Theme.Start();                // light or dark before the first window opens
+        HolidayCostume.Start(e.Args); // Nigel's costume (PC clock only)
+
+        var window = new MainWindow();
+        MainWindow = window;
+        window.Show();
+    }
+
+    private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        var root = e.Exception;
+        while (root.InnerException is not null) root = root.InnerException;
+        var window = Current?.MainWindow;
+        var fatal = window is null || !window.IsLoaded;
+        var code = $"LR-{Math.Abs(StableHash(root.GetType().Name + root.TargetSite?.Name)) % 10000:0000}";
+        Log.Warn("app", $"Error {code}{(fatal ? " at start, program closes" : "")}");
+        Log.Error("app", e.Exception);
+        e.Handled = true;
+        if (global::LagRanger.App.MainWindow.ScreenshotFolder is not null)
+        {
+            Current?.Shutdown(2); // build machine: no dialog that waits for a click
+            return;
+        }
+        var message = $"Error code: {code}\n\n{root.GetType().Name}: {Log.Clean(root.Message)}\n\n" +
+                      "Nothing on your PC was changed. To tell us about it, open the gear menu and click Report a Bug." +
+                      (fatal ? "\n\nLag Ranger will now close. Please start it again." : "");
+        try { LagDialog.Info(window, "Strewth, something broke.", message); }
+        catch { MessageBox.Show(message, "Lag Ranger", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        if (fatal) Current?.Shutdown(1);
+    }
+
+    /// <summary>The same short code for the same error on every PC (string.GetHashCode changes per run).</summary>
+    private static int StableHash(string text)
+    {
+        unchecked
+        {
+            var h = 23;
+            foreach (var c in text) h = h * 31 + c;
+            return h;
+        }
+    }
+}
