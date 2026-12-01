@@ -12,6 +12,7 @@ public sealed record AppUse(string Name, int Connections, double? BytesPerSecond
 /// <summary>One program's measured traffic (bytes per second), from the short admin check.</summary>
 public sealed record AppMeasure(string Name, double DownBytesPerSecond, double UpBytesPerSecond)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
     public double TotalBytesPerSecond => DownBytesPerSecond + UpBytesPerSecond;
 }
 

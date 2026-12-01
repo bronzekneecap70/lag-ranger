@@ -57,14 +57,14 @@ jobs:
       - name: Measure Each App helper (the build machine runs with admin rights)
         shell: pwsh
         run: |
-          $job = Start-Job { for ($i = 0; $i -lt 6; $i++) { Invoke-WebRequest 'https://speed.cloudflare.com/__down?bytes=25000000' -OutFile "$env:TEMP\lr-test.bin" } }
-          Start-Sleep -Seconds 2
+          $dl = Start-Process -FilePath curl.exe -ArgumentList '-s', '-o', 'NUL', 'https://speed.cloudflare.com/__down?bytes=200000000' -PassThru
+          Start-Sleep -Seconds 3
           $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--measure-apps', '6', "$PWD\screenshots\measure.json" -PassThru -Wait
-          Stop-Job $job; Remove-Job $job -Force
+          if (-not $dl.HasExited) { $dl.Kill() }
           Get-Content screenshots/measure.json
           if ($p.ExitCode -ne 0) { throw "The measure helper ended with code $($p.ExitCode)." }
           $list = Get-Content screenshots/measure.json | ConvertFrom-Json
-          if (-not ($list | Where-Object { $_.DownBytesPerSecond -gt 100000 })) { throw 'The measure saw no program that downloads.' }
+          if (-not ($list | Where-Object { $_.Name -like '*curl*' -and $_.DownBytesPerSecond -gt 100000 })) { throw 'The measure did not see the curl download.' }
 
       - name: Log of the screenshot run
         if: always()
