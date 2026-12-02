@@ -145,10 +145,9 @@ public partial class MainWindow : Window
             BrandHolder.Content = Brand;
             TabsHolder.Content = Tabs;
             Tabs.Orientation = Orientation.Vertical;
-            Tabs.ItemWidth = SideColumn.Width.Value - SideDock.Margin.Left - SideDock.Margin.Right; // full sidebar width
             foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 0, 6);
             SideColumn.Width = new GridLength(260);
-            Tabs.ItemWidth = 260 - SideDock.Margin.Left - SideDock.Margin.Right;
+            Tabs.ItemWidth = 260 - SideDock.Margin.Left - SideDock.Margin.Right; // tabs use the full sidebar width
             Grid.SetColumnSpan(Sidebar, 1);
             Grid.SetRowSpan(Sidebar, 2);
             Sidebar.BorderThickness = new Thickness(0, 0, 1, 0);
