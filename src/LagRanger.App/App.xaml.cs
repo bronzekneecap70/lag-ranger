@@ -42,6 +42,16 @@ public partial class App : Application
             return;
         }
 
+        // Build machine check of the speed test: "LagRanger.exe --speed-test". No window; logs both speeds, exit 0 when both work.
+        if (Array.IndexOf(e.Args, "--speed-test") >= 0)
+        {
+            var (down, up) = Task.Run(async () => (await Network.SpeedTest.DownloadAsync(null, default), await Network.SpeedTest.UploadAsync(null, default)))
+                .GetAwaiter().GetResult();
+            Console.WriteLine($"Download {down?.ToString("0") ?? "-"} Mbps, upload {up?.ToString("0") ?? "-"} Mbps");
+            Shutdown(down > 0 && up > 0 ? 0 : 3);
+            return;
+        }
+
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppInfo.Version}, {AppInfo.Windows}, {(Environment.Is64BitProcess ? "64" : "32")}-bit");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
