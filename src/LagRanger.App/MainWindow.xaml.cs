@@ -26,7 +26,7 @@ public partial class MainWindow : Window
         PlaceOnPrimaryScreen();
 
         RunTab.Content = TabText("", PageId.RunCheck);
-        WatchTab.Content = TabText("", PageId.LagWatch);
+        WatchTab.Content = TabText("", PageId.LagWatch);
         ServersTab.Content = TabText("", PageId.GameServers);
         AppsTab.Content = TabText("", PageId.WhatUsesMyInternet);
         LinkTab.Content = TabText("", PageId.MyConnection);
@@ -126,7 +126,8 @@ public partial class MainWindow : Window
             TopBrandHolder.Content = Brand;
             TopTabsHolder.Content = Tabs;
             Tabs.Orientation = Orientation.Horizontal;
-            foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 8, 0);
+            Tabs.ItemWidth = double.NaN; // six tabs: they wrap to a second row on a narrow tall window
+            foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 8, 6);
             SideColumn.Width = new GridLength(0);
             Grid.SetColumn(Sidebar, 0);
             Grid.SetColumnSpan(Sidebar, 2);
@@ -144,8 +145,10 @@ public partial class MainWindow : Window
             BrandHolder.Content = Brand;
             TabsHolder.Content = Tabs;
             Tabs.Orientation = Orientation.Vertical;
+            Tabs.ItemWidth = SideColumn.Width.Value - SideDock.Margin.Left - SideDock.Margin.Right; // full sidebar width
             foreach (RadioButton tab in Tabs.Children) tab.Margin = new Thickness(0, 0, 0, 6);
             SideColumn.Width = new GridLength(260);
+            Tabs.ItemWidth = 260 - SideDock.Margin.Left - SideDock.Margin.Right;
             Grid.SetColumnSpan(Sidebar, 1);
             Grid.SetRowSpan(Sidebar, 2);
             Sidebar.BorderThickness = new Thickness(0, 0, 1, 0);

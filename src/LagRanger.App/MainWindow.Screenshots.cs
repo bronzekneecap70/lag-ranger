@@ -75,7 +75,7 @@ public partial class MainWindow
             ("3-result", () => { RunTab.IsChecked = true; RunPage.ShowResult(sample, wifi); }),
             ("2b-watch", () => { WatchTab.IsChecked = true; WatchPage.ShowLog(SampleWatch(), true, DateTime.Now.AddMinutes(-47)); }),
             ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); if (holidays) AppsPage.ShowReport(MeasureReport.From(SampleMeasures(), AppMeter.Seconds), DateTime.Now); }),
-            ("4b-servers", () => { ServersTab.IsChecked = true; ServersPage.ShowResults(SampleServers()); }),
+            ("4b-servers", () => { ServersTab.IsChecked = true; ServersPage.ShowResults(SampleServers(), online: true); }),
             ("5-connection", () => { LinkTab.IsChecked = true; LinkPage.Show(wifi); }),
             ("5b-fix", () => { FixTab.IsChecked = true; FixPage.Open(0); }),
         };

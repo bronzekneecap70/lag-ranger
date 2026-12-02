@@ -73,18 +73,17 @@ public partial class WatchView : UserControl
 
     private void Update()
     {
-        var log = _watcher.Log;
-        StartButton.Content = _watcher.Running ? "Stop Watching" : log is null ? "Start Watching" : "Start a New Watch";
-        StartButton.ToolTip = _watcher.Running ? "Stop the watch. The graph and the spikes stay until you start a new watch."
-            : log is null ? "Start pinging once a second. You can use other tabs or play while Lag Ranger watches."
-            : "Start again. The graph and the list of the last watch are cleared.";
-        OfflineNote.Visibility = Online.IsOn || _watcher.Running ? Visibility.Collapsed : Visibility.Visible;
-        ShowLog(log, _watcher.Running, _watcher.Started);
+        ShowLog(_watcher.Log, _watcher.Running, _watcher.Started);
     }
 
     /// <summary>Shows a watch (also used by the screenshot run with sample data).</summary>
     public void ShowLog(LagWatchLog? log, bool running, DateTime started)
     {
+        StartButton.Content = running ? "Stop Watching" : log is null ? "Start Watching" : "Start a New Watch";
+        StartButton.ToolTip = running ? "Stop the watch. The graph and the spikes stay until you start a new watch."
+            : log is null ? "Start pinging once a second. You can use other tabs or play while Lag Ranger watches."
+            : "Start again. The graph and the list of the last watch are cleared.";
+        OfflineNote.Visibility = Online.IsOn || running ? Visibility.Collapsed : Visibility.Visible;
         if (log is null)
         {
             StatusText.Text = "Not watching.";

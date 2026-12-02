@@ -120,14 +120,14 @@
                         </ContentControl>
                         <ContentControl x:Name="TabsHolder" DockPanel.Dock="Top" Margin="0,30,0,0" Focusable="False">
                             <!-- Tabs: plain names in title case (family rule) -->
-                            <StackPanel x:Name="Tabs">
+                            <WrapPanel x:Name="Tabs">
                                 <RadioButton x:Name="RunTab" Style="{StaticResource TabButton}" GroupName="Tabs" IsChecked="True" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="WatchTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="AppsTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="ServersTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="LinkTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="FixTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
-                            </StackPanel>
+                            </WrapPanel>
                         </ContentControl>
                         <StackPanel x:Name="Footer" DockPanel.Dock="Bottom">
                             <TextBlock Style="{StaticResource Soft}" FontSize="12"

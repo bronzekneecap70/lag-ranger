@@ -68,11 +68,11 @@ jobs:
           $list = Get-Content screenshots/measure.json | ConvertFrom-Json
           if (-not ($list | Where-Object { $_.DownBytesPerSecond -gt 1000000 -and $_.Name -notlike '*just closed*' })) { throw 'The measure did not see the test download.' }
 
-      - name: Speed test against Cloudflare (8 connections down, 6 up)
+      - name: Full online check (pings, speed test 8 down / 6 up, lag under load)
         shell: pwsh
         run: |
           $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--speed-test' -PassThru -Wait
-          Get-Content "$env:LOCALAPPDATA/LagRanger/logs/*.log" | Select-String '\[speed\]'
+          Get-Content "$env:LOCALAPPDATA/LagRanger/logs/*.log" | Select-String '\[(speed|check)\]'
           if ($p.ExitCode -ne 0) { throw "The speed test ended with code $($p.ExitCode)." }
 
       - name: Game Server Ping against every region

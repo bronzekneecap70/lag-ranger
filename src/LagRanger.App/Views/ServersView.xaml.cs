@@ -72,8 +72,13 @@ public partial class ServersView : UserControl
     }
 
     /// <summary>Shows the results (also used by the screenshot run).</summary>
-    public void ShowResults(IReadOnlyList<RegionResult> results)
+    public void ShowResults(IReadOnlyList<RegionResult> results, bool online = false)
     {
+        if (online) // screenshot run: show the page as it looks online (nothing is sent)
+        {
+            OfflineNote.Visibility = Visibility.Collapsed;
+            RunButton.IsEnabled = true;
+        }
         HeadlineText.Text = GameServers.Headline(results);
         RunButton.Content = "Ping Again";
         Areas.Children.Clear();

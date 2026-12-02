@@ -45,9 +45,10 @@ public partial class App : Application
         // Build machine check of the speed test: "LagRanger.exe --speed-test". No window; logs both speeds, exit 0 when both work.
         if (Array.IndexOf(e.Args, "--speed-test") >= 0)
         {
-            var (down, up) = Task.Run(async () => (await Network.SpeedTest.DownloadAsync(null, default), await Network.SpeedTest.UploadAsync(null, default)))
-                .GetAwaiter().GetResult();
-            Console.WriteLine($"Download {down?.ToString("0") ?? "-"} Mbps, upload {up?.ToString("0") ?? "-"} Mbps");
+            var result = Task.Run(() => Network.CheckRunner.RunAsync(true, new Network.CheckParts(true, true, true),
+                new Progress<Network.CheckProgress>(), default)).GetAwaiter().GetResult();
+            var (down, up) = (result.DownloadMbps, result.UploadMbps);
+            Console.WriteLine($"Download {down?.ToString("0") ?? "-"} Mbps, upload {up?.ToString("0") ?? "-"} Mbps, load +{result.LoadLagMs?.ToString("0") ?? "-"} ms");
             Shutdown(down > 0 && up > 0 ? 0 : 3);
             return;
         }
