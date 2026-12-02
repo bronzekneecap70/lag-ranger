@@ -17,18 +17,18 @@ public static class Pinger
 
     /// <summary>Pings each address <see cref="Count"/> times, all addresses side by side. Reports progress 0..1.</summary>
     public static async Task<IReadOnlyDictionary<IPAddress, PingStats>> RunAsync(IReadOnlyList<IPAddress> targets,
-        IProgress<double>? progress, CancellationToken cancel)
+        IProgress<double>? progress, CancellationToken cancel, int count = Count)
     {
         var samples = targets.ToDictionary(t => t, _ => new List<double?>());
         var pingers = targets.ToDictionary(t => t, _ => new Ping());
         try
         {
-            for (var i = 0; i < Count; i++)
+            for (var i = 0; i < count; i++)
             {
                 cancel.ThrowIfCancellationRequested();
                 var round = targets.Select(async t => samples[t].Add(await OneAsync(pingers[t], t))).ToList();
                 await Task.WhenAll(round.Append(Task.Delay(Gap, cancel)));
-                progress?.Report((i + 1) / (double)Count);
+                progress?.Report((i + 1) / (double)count);
             }
         }
         finally
@@ -38,7 +38,7 @@ public static class Pinger
         return samples.ToDictionary(s => s.Key, s => PingStats.From(s.Value));
     }
 
-    private static async Task<double?> OneAsync(Ping ping, IPAddress target)
+    internal static async Task<double?> OneAsync(Ping ping, IPAddress target)
     {
         try
         {
@@ -50,5 +50,43 @@ public static class Pinger
             Log.Warn("ping", ex.GetBaseException().Message);
             return null;
         }
+    }
+}
+
+/// <summary>
+/// Pings one server every 250 ms in the background, for "lag under load": while the speed test fills the line,
+/// the rise of the ping shows how much a busy line delays game data.
+/// </summary>
+public sealed class LoadPinger : IAsyncDisposable
+{
+    private readonly List<double> _samples = new();
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Task _loop;
+
+    public LoadPinger(IPAddress target)
+    {
+        _loop = Task.Run(async () =>
+        {
+            using var ping = new Ping();
+            while (!_stop.IsCancellationRequested)
+            {
+                var ms = await Pinger.OneAsync(ping, target);
+                if (ms is { } v) lock (_samples) _samples.Add(v);
+                try { await Task.Delay(250, _stop.Token); } catch (OperationCanceledException) { }
+            }
+        });
+    }
+
+    /// <summary>The pings that came back so far.</summary>
+    public IReadOnlyList<double> Samples
+    {
+        get { lock (_samples) return _samples.ToList(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _stop.Cancel();
+        try { await _loop; } catch (Exception ex) when (ex is OperationCanceledException or PingException) { }
+        _stop.Dispose();
     }
 }

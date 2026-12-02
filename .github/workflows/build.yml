@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "claude/**"]
   workflow_dispatch:
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'The screenshot run did not finish in 5 minutes.' }
           if ($p.ExitCode -ne 0) { throw "The screenshot run ended with code $($p.ExitCode)." }
           $count = (Get-ChildItem screenshots -Filter *.png).Count
-          if ($count -lt 50) { throw "Only $count screenshots were saved (50 expected)." }
+          if ($count -lt 62) { throw "Only $count screenshots were saved (62 expected)." }
 
       - name: Self-test run (offline, no admin; the same run as on a real PC)
         shell: pwsh
@@ -52,7 +52,7 @@ jobs:
           Get-Content screenshots/self-test/self-test.txt
           if ($p.ExitCode -ne 0) { throw "The self-test ended with code $($p.ExitCode)." }
           $count = (Get-ChildItem screenshots/self-test -Filter *.png).Count
-          if ($count -lt 46) { throw "Only $count self-test pictures were saved (46 expected)." }
+          if ($count -lt 58) { throw "Only $count self-test pictures were saved (58 expected)." }
 
       - name: Measure Each App helper (the build machine runs with admin rights)
         shell: pwsh
@@ -74,6 +74,13 @@ jobs:
           $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--speed-test' -PassThru -Wait
           Get-Content "$env:LOCALAPPDATA/LagRanger/logs/*.log" | Select-String '\[speed\]'
           if ($p.ExitCode -ne 0) { throw "The speed test ended with code $($p.ExitCode)." }
+
+      - name: Game Server Ping against every region
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath out/LagRanger.exe -ArgumentList '--server-ping' -PassThru -Wait
+          Get-Content "$env:LOCALAPPDATA/LagRanger/logs/*.log" | Select-String '\[servers\]'
+          if ($p.ExitCode -ne 0) { throw "Game Server Ping ended with code $($p.ExitCode)." }
 
       - name: Log of the screenshot run
         if: always()

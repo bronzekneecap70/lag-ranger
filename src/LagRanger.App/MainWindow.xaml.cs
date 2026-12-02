@@ -26,10 +26,14 @@ public partial class MainWindow : Window
         PlaceOnPrimaryScreen();
 
         RunTab.Content = TabText("", PageId.RunCheck);
+        WatchTab.Content = TabText("", PageId.LagWatch);
+        ServersTab.Content = TabText("", PageId.GameServers);
         AppsTab.Content = TabText("", PageId.WhatUsesMyInternet);
         LinkTab.Content = TabText("", PageId.MyConnection);
         FixTab.Content = TabText("", PageId.FixProblems);
         RunTab.ToolTip = Pages.Help(PageId.RunCheck);
+        WatchTab.ToolTip = Pages.Help(PageId.LagWatch);
+        ServersTab.ToolTip = Pages.Help(PageId.GameServers);
         AppsTab.ToolTip = Pages.Help(PageId.WhatUsesMyInternet);
         LinkTab.ToolTip = Pages.Help(PageId.MyConnection);
         FixTab.ToolTip = Pages.Help(PageId.FixProblems);
@@ -40,6 +44,11 @@ public partial class MainWindow : Window
         RunPage.FixRequested += OnFix;
         FixPage.FixRequested += OnFix;
         AppsPage.Say += Nigel.Say;
+        WatchPage.Say += Nigel.Say;
+        WatchPage.AskToGoOnline = AskToGoOnline;
+        ServersPage.Say += Nigel.Say;
+        ServersPage.AskToGoOnline = AskToGoOnline;
+        Closing += (_, _) => WatchPage.StopWatching();
         RunPage.Driving += _ => UpdateNigel();
         // Cards use the full page width (up to 900), so every page lines up and long names wrap.
         Scroller.ScrollChanged += (_, e) => { if (e.ViewportWidthChange != 0) FitPageWidth(); };
@@ -195,7 +204,9 @@ public partial class MainWindow : Window
     {
         if (!IsInitialized || RunPage is null) return;
         RunPage.Visibility = RunTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        WatchPage.Visibility = WatchTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         AppsPage.Visibility = AppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ServersPage.Visibility = ServersTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         LinkPage.Visibility = LinkTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FixPage.Visibility = FixTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Scroller.ScrollToTop();
@@ -211,7 +222,7 @@ public partial class MainWindow : Window
         OnlineButton.SetResourceReference(BackgroundProperty, on ? "GoodTagBrush" : "BadTagBrush");
         OnlineButton.SetResourceReference(BorderBrushProperty, on ? "GoodBrush" : "BadBrush");
         OnlineButton.ToolTip = on
-            ? "Online: Run Check pings your router and two big internet servers (Cloudflare and Google) and can run the speed test. Click to go offline."
+            ? "Online: Run Check pings your router and two big internet servers (Cloudflare and Google) and can run the speed test; Lag Watch and Game Server Ping can reach the internet. Click to go offline."
             : "Offline: Lag Ranger talks only to your own router. Click to go online for the full check.";
     }
 
@@ -227,7 +238,8 @@ public partial class MainWindow : Window
         if (Online.IsOn) return true;
         var choice = LagDialog.Show(this, "Go online?",
             "For the full check, Lag Ranger sends small pings to two big public servers (Cloudflare 1.1.1.1 and Google 8.8.8.8) " +
-            "and, if you want, downloads and uploads test data with Cloudflare's speed test.\n\n" +
+            "and, if you want, downloads and uploads test data with Cloudflare's speed test. Lag Watch pings 1.1.1.1 once a second " +
+            "while it runs. Game Server Ping connects to Amazon Web Services region addresses to time them.\n\n" +
             "When you start Lag Ranger online, it also asks GitHub if there is a new version.\n\n" +
             "It sends nothing about you: no name, no PC name, no list of programs.",
             new[] { "Go Online", "Stay Offline" });

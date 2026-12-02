@@ -52,6 +52,15 @@ public partial class App : Application
             return;
         }
 
+        // Build machine check of Game Server Ping: exit 0 only when every region answers.
+        if (Array.IndexOf(e.Args, "--server-ping") >= 0)
+        {
+            var results = Task.Run(() => Network.ServerPinger.RunAsync(Core.GameServers.All, null, default)).GetAwaiter().GetResult();
+            foreach (var r in results) Log.Info("servers", $"{r.Region.Id}: {r.Ms?.ToString("0") ?? "no answer"} ms");
+            Shutdown(results.All(r => r.Ms is not null) ? 0 : 4);
+            return;
+        }
+
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppInfo.Version}, {AppInfo.Windows}, {(Environment.Is64BitProcess ? "64" : "32")}-bit");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");

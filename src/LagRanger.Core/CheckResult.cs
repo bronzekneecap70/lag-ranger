@@ -4,7 +4,8 @@ namespace LagRanger.Core;
 /// RouterSilent = offline check, the router is there but does not answer pings (many routers do not).
 /// SpeedOnly = the user switched the ping test off, so Lag Ranger cannot tell where a slow speed starts.
 /// PingBlocked = the speed test works, but the internet servers do not answer pings (some work, school or VPN networks).
-public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent, SpeedOnly, PingBlocked }
+/// LoadOnly = everything is fine while the line is quiet; only the lag under load is high.
+public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent, SpeedOnly, PingBlocked, LoadOnly }
 
 /// <summary>One line on the result card.</summary>
 public sealed record ResultLine(Metric Kind, double Value)
@@ -23,7 +24,7 @@ public sealed record ResultLine(Metric Kind, double Value)
 /// SpeedFailed = a speed test was ticked but the speed test server did not answer.
 /// </summary>
 public sealed record CheckResult(PingStats? Router, PingStats Internet, double? DownloadMbps, double? UploadMbps, LinkKind Link,
-    bool HomeOnly = false, bool PingRun = true, bool SpeedFailed = false)
+    bool HomeOnly = false, bool PingRun = true, bool SpeedFailed = false, double? LoadLagMs = null)
 {
     /// <summary>Data came through the speed test, but the internet servers never answered a ping.</summary>
     private bool PingBlocked => !HomeOnly && PingRun && Internet.NoAnswer && (DownloadMbps > 0 || UploadMbps > 0);
@@ -43,6 +44,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
             if (DownloadMbps is { } down) lines.Add(new ResultLine(Metric.Download, down));
             // Upload only: it is the one number, so it shows at once.
             if (DownloadMbps is null && UploadMbps is { } up) lines.Add(new ResultLine(Metric.Upload, up));
+            if (LoadLagMs is { } load) lines.Add(new ResultLine(Metric.LoadLag, load));
             return lines;
         }
     }
@@ -85,6 +87,8 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
             if (Router is { NoAnswer: true } && Internet.NoAnswer) return ProblemPlace.NoNetwork;
             if (Internet.NoAnswer) return ProblemPlace.NoInternet;
             if (Overall == Level.Good) return ProblemPlace.None;
+            if (MainLines.Concat(MoreLines).Where(l => l.Level != Level.Good).All(l => l.Kind == Metric.LoadLag) && !SpeedFailed)
+                return ProblemPlace.LoadOnly;
             // A router that never answers pings is set up that way; it says nothing about the home network.
             if (Router is { NoAnswer: false } r && (r.LossPercent > Rating.LossGoodPercent || r.AverageMs > 20 || r.JitterMs > Rating.JitterGoodMs))
                 return ProblemPlace.HomeNetwork;
@@ -116,6 +120,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
                 Metric.Ping => "Your ping is high. Games react late.",
                 Metric.Jitter => "Your ping jumps up and down. Games can stutter.",
                 Metric.Download => "Your download speed is low. Streams and downloads are slow.",
+                Metric.LoadLag => "Your ping rises a lot when the internet is busy. Games lag while something downloads or uploads.",
                 _ => "Your upload speed is low. Calls and streams can break up.",
             };
             return what;
@@ -130,6 +135,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
         ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",
         ProblemPlace.RouterSilent => "Many routers are set up like this. Go online for a full check.",
+        ProblemPlace.LoadOnly => "Your connection is fine while it is quiet. The lag comes when the line is full.",
         ProblemPlace.PingBlocked => "Some work, school and VPN networks do not let pings through. The speed numbers are still right.",
         ProblemPlace.SpeedOnly => "Tick \"Ping and packet loss\" too, and Lag Ranger finds where the problem starts.",
         _ => null,

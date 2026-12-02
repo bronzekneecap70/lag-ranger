@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- **Lag Watch** (new tab): pings once a second for as long as you want, with a graph and a list of lag spikes
+  (when, how long, how bad, inside your home or past your router).
+- **Lag under load**: the speed test now also measures how much your ping rises while the line is full, with a
+  grade from A+ to F, and gives fixes for "bufferbloat".
+- **Game Server Ping** (new tab): the lag to 16 cloud regions where many online games run their servers, best region first.
+
 ## 1.0.0
 First public release.
 - **Run Check**: ping, packet loss, jitter and speed, and where a problem starts (your home network or past

@@ -262,5 +262,51 @@ Check("common problems: each has steps and a button", CommonProblems.All.All(p =
 Check("every step button has a label", CommonProblems.All.SelectMany(p => p.Steps).Where(s => s.Action != FixAction.None)
     .All(s => new Fix("", "", "", "", s.Action).ActionText is not null));
 
+// ---- 1.1: Lag under load ----
+Check("load grades", new[] { 2.0, 20, 45, 150, 300, 500 }.Select(Rating.LoadGrade).SequenceEqual(new[] { "A+", "A", "B", "C", "D", "F" }));
+Check("load rise skips the first second", LoadLag.Rise(20, new double[] { 900, 900, 900, 900, 30, 30, 30, 30, 30, 30 }) == 10);
+Check("load rise needs a quiet ping", LoadLag.Rise(null, Enumerable.Repeat(50.0, 20).ToList()) is null);
+Check("load rise needs enough pings", LoadLag.Rise(20, new double[] { 30, 30, 30, 30, 30 }) is null);
+Check("load rise never below 0", LoadLag.Rise(40, Enumerable.Repeat(30.0, 20).ToList()) == 0);
+Check("load line format", Rating.Format(Metric.LoadLag, 142) == "+142 ms (grade C)");
+var bloat = new CheckResult(Good(), Net(24), 200, 20, LinkKind.Cable, LoadLagMs: 250);
+Check("bufferbloat only: LoadOnly place", bloat.Place == ProblemPlace.LoadOnly && bloat.Headline.Contains("busy"));
+Check("bufferbloat: fix first", Advice.For(bloat, new LinkInfo(LinkKind.Cable, "", null, null, null))[0].Id == "bufferbloat");
+Check("low load lag stays good", new CheckResult(Good(), Net(24), 200, 20, LinkKind.Cable, LoadLagMs: 12).Place == ProblemPlace.None);
+
+// ---- 1.1: Lag Watch ----
+var w0 = new DateTime(2026, 12, 2, 20, 0, 0);
+var watch = new LagWatchLog(internet: true);
+for (var i = 0; i < 600; i++)
+{
+    double? r = 2, n = 25;
+    if (i is >= 100 and < 104) { r = 2; n = 250; }          // past the router
+    if (i is >= 300 and < 303) { r = null; n = null; }      // inside the home (router silent too)
+    if (i == 450) n = 200;                                  // one second
+    if (i == 452) n = 210;                                  // 2 s later: joins the same spike
+    watch.Add(new WatchSample(w0.AddSeconds(i), r, n));
+}
+var ws = watch.Spikes;
+Check("watch: usual ping", watch.Usual == 25);
+Check("watch: three spikes", ws.Count == 3);
+Check("watch: past-router spike", ws[0].Place == SpikePlace.Internet && ws[0].WorstMs == 250 && ws[0].Length.TotalSeconds == 4);
+Check("watch: home spike with lost pings", ws[1].Place == SpikePlace.Home && ws[1].Lost == 3 && ws[1].Level == Level.Bad);
+Check("watch: close bad seconds join", ws[2].Length.TotalSeconds == 3);
+Check("watch: summary", watch.Summary.StartsWith("3 lag spikes in 10 min"));
+Check("watch: quiet summary", new Func<bool>(() => { var q = new LagWatchLog(true); for (var i = 0; i < 90; i++) q.Add(new WatchSample(w0.AddSeconds(i), 2, 20)); return q.Summary == "No lag spikes in 1 min. Usual ping 20 ms." && q.Spikes.Count == 0; })());
+Check("watch: offline uses the router", new LagWatchLog(false) is var off && off.Main(new WatchSample(w0, 3, null)) == 3);
+Check("watch: keeps at most 12 h", new Func<bool>(() => { var big = new LagWatchLog(true); for (var i = 0; i < LagWatchLog.MaxSamples + 10; i++) big.Add(new WatchSample(w0.AddSeconds(i), 1, 1)); return big.Samples.Count == LagWatchLog.MaxSamples; })());
+Check("watch: length text", LagWatchLog.Length(TimeSpan.FromMinutes(65)) == "1 h 5 min" && LagWatchLog.Length(TimeSpan.FromSeconds(40)) == "40 s");
+
+Check("watch: silent router says nothing", new Func<bool>(() => { var q = new LagWatchLog(true); for (var i = 0; i < 60; i++) q.Add(new WatchSample(w0.AddSeconds(i), null, i == 30 ? 400 : 20)); return q.Spikes.Single().Place == SpikePlace.Unknown; })());
+
+// ---- 1.1: Game Server Ping ----
+Check("regions: unique ids", GameServers.All.Select(r => r.Id).Distinct().Count() == GameServers.All.Count);
+Check("regions: every area listed", GameServers.All.All(r => GameServers.Areas.Contains(r.Area)));
+var srv = GameServers.All.Select((r, i) => new RegionResult(r, i == 3 ? 12 : i == 5 ? null : 50 + i)).ToList();
+Check("regions: best is the lowest", GameServers.Best(srv)!.Region.Id == GameServers.All[3].Id && GameServers.Headline(srv).Contains("12 ms"));
+Check("regions: no answer has no level", srv[5].Level is null);
+Check("regions: none answered", GameServers.Headline(GameServers.All.Select(r => new RegionResult(r, null)).ToList()).StartsWith("No server"));
+
 Console.WriteLine($"{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;

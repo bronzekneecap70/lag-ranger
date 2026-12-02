@@ -14,7 +14,7 @@
 
 </div>
 
-<p align="center"><a href="https://github.com/bronzekneecap70/PixelPosse"><b>🔥 Part of the Pixel Posse</b></a>: eight free Windows helpers with pixel-art mascots. Get them all in one download.</p>
+<p align="center"><a href="../../../PixelPosse"><b>🔥 Part of the Pixel Posse</b></a>: eight free Windows helpers with pixel-art mascots. Get them all in one download.</p>
 
 > [!WARNING]
 > **This is a very early version.** Not every feature has been fully tested yet, so please use Lag Ranger at your
@@ -55,6 +55,7 @@ Then you get a short answer:
 | **Ping** | How long data takes to get there and back. Low is good for games. |
 | **Packet loss** | Data that never arrives. Even 1 % gives lag spikes. |
 | **Download** | Your download speed right now. |
+| **Lag under load** | How much your ping rises while the speed test fills the line, with a grade from A+ to F. A big rise ("bufferbloat") means games lag whenever someone downloads. |
 | *More info* | Jitter (how much the ping jumps), upload speed, and your router's own ping. |
 
 Every line gets a tag: **GOOD**, **OKAY** or **BAD**. Hover over a tag or an ⓘ mark for the details.
@@ -63,6 +64,15 @@ Lag Ranger also tells you **where the problem starts**: inside your home (often 
 (your internet provider or further away).
 
 <p align="center"><img src="docs/screenshots/result.png" width="720" alt="A result with causes and fixes and the list of past checks"></p>
+
+### Lag Watch
+
+Lag that comes and goes is easy to miss with one check. Click **Start Watching** and Lag Ranger pings your router
+and the internet once a second, for as long as you want, even while you play. A graph shows every second, and the
+**Lag Spikes** list tells you when each spike happened, how long it took, how bad it was, and if it started inside
+your home or past your router. Nothing is saved.
+
+<p align="center"><img src="docs/screenshots/lag-watch.png" width="720" alt="Lag Watch with a graph and a list of lag spikes"></p>
 
 ### Causes and Fixes
 
@@ -89,6 +99,14 @@ its download and upload speed and its share of all traffic. A program that uses 
 gets the **HOGGING** tag.
 
 <p align="center"><img src="docs/screenshots/apps.png" width="720" alt="What Uses My Internet with measured speeds"></p>
+
+### Game Server Ping
+
+Many online games run their servers in the big cloud data centers of Amazon Web Services. Click **Ping Servers**
+and Lag Ranger measures the lag to 16 regions in North America, South America, Europe, Asia and Oceania, and shows
+your best region on top. In games that let you pick a region, pick the one with the lowest number.
+
+<p align="center"><img src="docs/screenshots/game-server-ping.png" width="720" alt="Game Server Ping with the best region on top"></p>
 
 ### Wi-Fi or Cable
 
@@ -133,6 +151,9 @@ Short version: **Lag Ranger measures your connection, not you.**
 | Feature | What is sent |
 |---|---|
 | Ping check | Small pings to Cloudflare (1.1.1.1) and Google (8.8.8.8). |
+| Lag under load | Small pings to Cloudflare (1.1.1.1) while the speed test runs. |
+| Lag Watch | One small ping a second to Cloudflare (1.1.1.1), only while it runs. |
+| Game Server Ping | A connection to each region's public Amazon Web Services address, to time it. Nothing else is sent. |
 | Download / Upload speed (tick boxes) | Test data (zeros) to and from Cloudflare's speed test, about 18 seconds. A fast line uses more data (about 1 GB at 1000 Mbps). Untick them on a metered connection. |
 | Check for updates | A request to GitHub for the newest version. With **Update Now**, it downloads the new LagRanger.exe and checks it (SHA-256) before use. |
 | Report a Bug / Request a Feature | Only what you type (you see the full text first), the program version and, if you tick the box, the last lines of the log. |

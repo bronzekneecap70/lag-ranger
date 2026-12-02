@@ -65,6 +65,7 @@ public static class Advice
                 break;
             case ProblemPlace.SpeedOnly:
             case ProblemPlace.PingBlocked:
+            case ProblemPlace.LoadOnly:
                 AddForLines(r, list);
                 list.Add(RouterRestart);
                 break;
@@ -94,6 +95,10 @@ public static class Advice
                 case Metric.Jitter:
                     list.Add(BusyNetwork);
                     list.Add(Bufferbloat);
+                    break;
+                case Metric.LoadLag:
+                    list.Add(Bufferbloat);
+                    list.Add(BusyNetwork);
                     break;
                 case Metric.PacketLoss:
                     list.Add(LineTrouble);
@@ -170,7 +175,7 @@ public static class Advice
 
     public static readonly Fix Bufferbloat = new("bufferbloat", "The router queues data when the line is full",
         "When a download fills the line, game data waits in a queue. Ping jumps up and down.",
-        "Pause big downloads. If your router has QoS or \"gaming mode\", the router's app can turn it on.");
+        "Pause big downloads while you play. If your router has \"Smart Queue\", \"SQM\", QoS or \"gaming mode\", turn it on in the router's app or web page.");
 
     public static readonly Fix LineTrouble = new("line-trouble", "Trouble on your provider's line",
         "Data that gets lost past your router is lost on the line or at your provider.",

@@ -122,14 +122,16 @@
                             <!-- Tabs: plain names in title case (family rule) -->
                             <StackPanel x:Name="Tabs">
                                 <RadioButton x:Name="RunTab" Style="{StaticResource TabButton}" GroupName="Tabs" IsChecked="True" Checked="Tab_Checked"/>
+                                <RadioButton x:Name="WatchTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="AppsTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
+                                <RadioButton x:Name="ServersTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="LinkTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                                 <RadioButton x:Name="FixTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"/>
                             </StackPanel>
                         </ContentControl>
                         <StackPanel x:Name="Footer" DockPanel.Dock="Bottom">
                             <TextBlock Style="{StaticResource Soft}" FontSize="12"
-                                       Text="Your data stays on this PC. Lag Ranger sends only pings, speed test data and update checks."/>
+                                       Text="Your data stays on this PC. Lag Ranger sends only pings, test data and update checks."/>
                             <TextBlock x:Name="VersionText" Style="{StaticResource Soft}" FontSize="12" Margin="0,6,0,0"/>
                         </StackPanel>
                     </DockPanel>
@@ -155,7 +157,9 @@
                 <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
                     <Grid x:Name="PageHost" Margin="40,30,24,30" MaxWidth="900" HorizontalAlignment="Left">
                         <v:RunCheckView x:Name="RunPage"/>
+                        <v:WatchView x:Name="WatchPage" Visibility="Collapsed"/>
                         <v:AppsView x:Name="AppsPage" Visibility="Collapsed"/>
+                        <v:ServersView x:Name="ServersPage" Visibility="Collapsed"/>
                         <v:ConnectionView x:Name="LinkPage" Visibility="Collapsed"/>
                         <v:FixView x:Name="FixPage" Visibility="Collapsed"/>
                     </Grid>

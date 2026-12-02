@@ -73,7 +73,9 @@ public partial class MainWindow
             ("1-start", () => { RunTab.IsChecked = true; RunPage.ShowStartCard(); Nigel.Say(NigelLines.Catchphrases[0]); }),
             ("2-chase", () => { RunTab.IsChecked = true; RunPage.ShowChaseStill("Measuring your download speed...", 0.55); }),
             ("3-result", () => { RunTab.IsChecked = true; RunPage.ShowResult(sample, wifi); }),
+            ("2b-watch", () => { WatchTab.IsChecked = true; WatchPage.ShowLog(SampleWatch(), true, DateTime.Now.AddMinutes(-47)); }),
             ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); if (holidays) AppsPage.ShowReport(MeasureReport.From(SampleMeasures(), AppMeter.Seconds), DateTime.Now); }),
+            ("4b-servers", () => { ServersTab.IsChecked = true; ServersPage.ShowResults(SampleServers()); }),
             ("5-connection", () => { LinkTab.IsChecked = true; LinkPage.Show(wifi); }),
             ("5b-fix", () => { FixTab.IsChecked = true; FixPage.Open(0); }),
         };
@@ -141,7 +143,36 @@ public partial class MainWindow
     {
         var router = PingStats.From(new double?[] { 3, 2, 41, 2, null, 3, 2, 38, 2, 3, 2, 2, 55, 3, 2, 2, 3, 2, 2, 3 });
         var internet = PingStats.From(Enumerable.Range(0, 20).Select(i => i is 4 or 11 ? (double?)null : 24 + (i % 5) * 3).ToList());
-        return new CheckResult(router, internet, 18.2, 4.1, LinkKind.WiFi);
+        return new CheckResult(router, internet, 18.2, 4.1, LinkKind.WiFi, LoadLagMs: 142);
+    }
+
+    /// <summary>47 minutes of Lag Watch with a few spikes: two inside the home (Wi-Fi), one past the router.</summary>
+    private static LagWatchLog SampleWatch()
+    {
+        var log = new LagWatchLog(internet: true);
+        var start = DateTime.Now.AddMinutes(-47);
+        var random = new Random(7);
+        for (var i = 0; i < 47 * 60; i++)
+        {
+            double? router = 2 + random.NextDouble() * 2, net = 22 + random.NextDouble() * 8;
+            if (i is >= 610 and < 616) { router = i % 2 == 0 ? null : 180; net = i % 2 == 0 ? null : 260; }
+            if (i is >= 1500 and < 1503) net = 190 + i % 3 * 40;
+            if (i is >= 2290 and < 2298) { router = 90; net = 320 + (i % 4) * 25; }
+            log.Add(new WatchSample(start.AddSeconds(i), router, net));
+        }
+        return log;
+    }
+
+    private static IReadOnlyList<RegionResult> SampleServers()
+    {
+        var ms = new Dictionary<string, double?>
+        {
+            ["us-east-1"] = 18, ["us-east-2"] = 14, ["us-west-1"] = 71, ["us-west-2"] = 68, ["ca-central-1"] = 29,
+            ["sa-east-1"] = 132, ["eu-west-1"] = 79, ["eu-west-2"] = 84, ["eu-west-3"] = 88, ["eu-central-1"] = 95,
+            ["eu-north-1"] = 112, ["ap-south-1"] = 214, ["ap-southeast-1"] = 228, ["ap-northeast-1"] = 152,
+            ["ap-northeast-2"] = 171, ["ap-southeast-2"] = 199,
+        };
+        return GameServers.All.Select(r => new RegionResult(r, ms.GetValueOrDefault(r.Id))).ToList();
     }
 
     private static IReadOnlyList<AppMeasure> SampleMeasures() => new[]
