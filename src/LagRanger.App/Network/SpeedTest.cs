@@ -19,6 +19,7 @@ public readonly record struct SpeedProgress(double Fraction, double? Mbps);
 public static class SpeedTest
 {
     private const string Server = "https://speed.cloudflare.com";
+    // The server refuses requests above about 25 MB (HTTP 403), and many requests in a row (429): see RunStreams.
     public const int DownloadStreams = 8, UploadStreams = 6;
     public static readonly TimeSpan DownloadTime = TimeSpan.FromSeconds(10), UploadTime = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan WarmUp = TimeSpan.FromSeconds(2);
@@ -82,7 +83,7 @@ public static class SpeedTest
             var buffer = new byte[128 * 1024];
             while (!stop.IsCancellationRequested && meter.Total < MaxDownloadBytes)
             {
-                using var response = await Http.GetAsync($"{Server}/__down?bytes=100000000", HttpCompletionOption.ResponseHeadersRead, stop.Token);
+                using var response = await Http.GetAsync($"{Server}/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, stop.Token);
                 response.EnsureSuccessStatusCode();
                 await using var body = await response.Content.ReadAsStreamAsync(stop.Token);
                 int read;
