@@ -56,7 +56,27 @@ public static class SpeedTest
             Interlocked.Add(ref _counted, bytes);
         }
 
+        private double? _frozen;
+
+        /// <summary>
+        /// The server stopped a connection (it allows about 1 GB per test): the speed so far is the result, because
+        /// after this moment fewer connections run and the number would only fall.
+        /// </summary>
+        public void Freeze()
+        {
+            lock (this) _frozen ??= Live ?? 0;
+        }
+
         public double? Mbps
+        {
+            get
+            {
+                lock (this) if (_frozen is { } f) return f > 0 ? f : null;
+                return Live;
+            }
+        }
+
+        private double? Live
         {
             get
             {
@@ -146,6 +166,7 @@ public static class SpeedTest
             catch (OperationCanceledException) { /* time is up or the user clicked Stop */ }
             catch (Exception ex) when (ex is HttpRequestException or IOException)
             {
+                meter.Freeze();
                 if (Interlocked.Increment(ref failures) == 1) Log.Warn("speed", $"{what}: a connection stopped: {ex.Message}");
             }
         }
