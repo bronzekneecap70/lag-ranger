@@ -21,6 +21,7 @@ public partial class AppsView : UserControl
     private (long Received, long Sent)? _last;
     private DateTime _lastTime;
     private ActiveLink? _link;
+    private DateTime _linkReadAt;
     private bool _showAll;
     private bool _measuring;
 
@@ -61,7 +62,14 @@ public partial class AppsView : UserControl
     {
         try
         {
-            _link ??= LinkReader.Read();
+            // Read the adapter again now and then: Wi-Fi can connect late, or the user changes to a cable.
+            if (_link?.Adapter is null || DateTime.UtcNow - _linkReadAt > TimeSpan.FromSeconds(10))
+            {
+                var old = _link?.Adapter?.Id;
+                _link = LinkReader.Read();
+                _linkReadAt = DateTime.UtcNow;
+                if (_link.Adapter?.Id != old) _last = null; // a new adapter: start counting again
+            }
             UpdateTotals();
             Show(AppConnections.Read());
         }

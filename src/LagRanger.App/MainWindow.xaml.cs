@@ -228,6 +228,7 @@ public partial class MainWindow : Window
         var choice = LagDialog.Show(this, "Go online?",
             "For the full check, Lag Ranger sends small pings to two big public servers (Cloudflare 1.1.1.1 and Google 8.8.8.8) " +
             "and, if you want, downloads and uploads test data with Cloudflare's speed test.\n\n" +
+            "When you start Lag Ranger online, it also asks GitHub if there is a new version.\n\n" +
             "It sends nothing about you: no name, no PC name, no list of programs.",
             new[] { "Go Online", "Stay Offline" });
         if (choice == DialogChoice.First) Online.Set(true);

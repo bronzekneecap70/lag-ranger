@@ -64,6 +64,7 @@ public static class Advice
                 list.Add(RouterRestart);
                 break;
             case ProblemPlace.SpeedOnly:
+            case ProblemPlace.PingBlocked:
                 AddForLines(r, list);
                 list.Add(RouterRestart);
                 break;

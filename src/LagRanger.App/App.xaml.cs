@@ -82,7 +82,7 @@ public partial class App : Application
         var message = $"Error code: {code}\n\n{root.GetType().Name}: {Log.Clean(root.Message)}\n\n" +
                       "Nothing on your PC was changed. To tell us about it, open the gear menu and click Report a Bug." +
                       (fatal ? "\n\nLag Ranger will now close. Please start it again." : "");
-        try { LagDialog.Info(window, "Strewth, something broke.", message); }
+        try { LagDialog.Info(window, "Something went wrong", message); }
         catch { MessageBox.Show(message, "Lag Ranger", MessageBoxButton.OK, MessageBoxImage.Warning); }
         if (fatal) Current?.Shutdown(1);
     }

@@ -19,7 +19,7 @@ public partial class LagDialog : Window
     }
 
     /// <summary>Shows the dialog. The first button is the main one; the last one also closes with Esc.</summary>
-    public static DialogChoice Show(Window? owner, string title, string message, IReadOnlyList<string> buttons, UIElement? extra = null)
+    public static DialogChoice Show(Window? owner, string title, string message, IReadOnlyList<string> buttons, UIElement? extra = null, int cancelIndex = -1)
     {
         var dialog = new LagDialog();
         if (owner is { IsLoaded: true }) dialog.Owner = owner;
@@ -35,7 +35,7 @@ public partial class LagDialog : Window
                 Content = buttons[i],
                 Style = (Style)Application.Current.Resources[i == 0 ? "PrimaryButton" : "BaseButton"],
                 IsDefault = i == 0,
-                IsCancel = i == buttons.Count - 1,
+                IsCancel = i == (cancelIndex >= 0 ? cancelIndex : buttons.Count - 1),
                 Margin = new Thickness(10, 0, 0, 8),
             };
             button.Click += (_, _) => { dialog._choice = choice; dialog.Close(); };

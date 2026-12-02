@@ -63,14 +63,25 @@ public partial class RunCheckView : UserControl
         UpdateOnline();
     }
 
+    /// <summary>Back online: the user's own ping choice comes back.</summary>
+    private void RestorePingChoice()
+    {
+        if (Online.IsOn) PingBox.IsChecked = Settings.Current.PingTest;
+    }
+
     private void UpdateOnline()
     {
         OfflineNote.Visibility = Online.IsOn ? Visibility.Collapsed : Visibility.Visible;
+        RestorePingChoice();
         foreach (var box in new[] { DownBox, UpBox })
         {
             box.IsEnabled = Online.IsOn;
             box.ToolTip = Online.IsOn ? null : "The speed tests need the internet. Go online first.";
         }
+        // Offline, the ping to the router is the only test, so it always runs.
+        PingBox.IsEnabled = Online.IsOn;
+        if (!Online.IsOn && PingBox.IsChecked != true) { PingBox.IsChecked = true; }
+        PingBox.ToolTip = Online.IsOn ? null : "Offline, Lag Ranger always pings your router.";
         UpdateParts();
     }
 
@@ -90,7 +101,7 @@ public partial class RunCheckView : UserControl
     private void Parts_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        Settings.Current.PingTest = PingBox.IsChecked == true;
+        if (Online.IsOn) Settings.Current.PingTest = PingBox.IsChecked == true;
         Settings.Current.DownloadTest = DownBox.IsChecked == true;
         Settings.Current.UploadTest = UpBox.IsChecked == true;
         Settings.Save();
@@ -103,6 +114,7 @@ public partial class RunCheckView : UserControl
     {
         if (_cancel is not null || !Parts.Any) return;
         _cancel = new CancellationTokenSource();
+        ErrorText.Visibility = Visibility.Collapsed;
         var online = Online.IsOn;
         ShowRunning();
         try
@@ -129,6 +141,8 @@ public partial class RunCheckView : UserControl
             Chase.Stop();
             Driving?.Invoke(false);
             ShowStart();
+            ErrorText.Text = "The check did not finish because of an error. Try again. If it happens again, use Report a Bug in the gear menu.";
+            ErrorText.Visibility = Visibility.Visible;
             Say?.Invoke("Strewth, something went wrong. Give it another go, mate.");
         }
         finally
@@ -164,7 +178,7 @@ public partial class RunCheckView : UserControl
         ChaseCard.Visibility = Visibility.Collapsed;
         ShowPast();
         ResultCard.Visibility = LastResult is null ? Visibility.Collapsed : Visibility.Visible;
-        StartCard.Visibility = LastResult is null ? Visibility.Visible : Visibility.Collapsed;
+        StartCard.Visibility = Visibility.Visible; // the tests stay tickable after a check
     }
 
     private void ShowPendingResult()
@@ -180,8 +194,9 @@ public partial class RunCheckView : UserControl
     {
         LastResult = result;
         ChaseCard.Visibility = Visibility.Collapsed;
-        StartCard.Visibility = Visibility.Collapsed;
+        StartCard.Visibility = Visibility.Visible;
         ResultCard.Visibility = Visibility.Visible;
+        RunButton.Content = "Run Again";
         Driving?.Invoke(false); // after the cards change, so the corner Nigel sees the chase has ended
         ShowPast();
 
@@ -332,7 +347,7 @@ public partial class RunCheckView : UserControl
         if (choice != DialogChoice.First) return;
         var old = PastChecks.Clear();
         var after = LagDialog.Show(owner, "Past checks cleared",
-            "The list of past checks is now empty. Click Undo to get it back.", new[] { "OK", "Undo" });
+            "The list of past checks is now empty. Click Undo to get it back.", new[] { "OK", "Undo" }, cancelIndex: 0);
         if (after == DialogChoice.Second) PastChecks.Restore(old);
     }
 

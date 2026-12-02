@@ -62,7 +62,7 @@ public static class SpeedTest
                 var start = Interlocked.Read(ref _startTicks);
                 if (start < 0) return Total > 0 ? CheckResult.Mbps(Total, _clock.Elapsed) : null;
                 var time = _clock.Elapsed - TimeSpan.FromTicks(start);
-                return time.TotalSeconds < 0.5 ? null : CheckResult.Mbps(Interlocked.Read(ref _counted), time);
+                return time.TotalSeconds < 0.5 ? CheckResult.Mbps(Total, _clock.Elapsed) : CheckResult.Mbps(Interlocked.Read(ref _counted), time);
             }
         }
 
@@ -82,7 +82,7 @@ public static class SpeedTest
             var buffer = new byte[128 * 1024];
             while (!stop.IsCancellationRequested && meter.Total < MaxDownloadBytes)
             {
-                using var response = await Http.GetAsync($"{Server}/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, stop.Token);
+                using var response = await Http.GetAsync($"{Server}/__down?bytes=100000000", HttpCompletionOption.ResponseHeadersRead, stop.Token);
                 response.EnsureSuccessStatusCode();
                 await using var body = await response.Content.ReadAsStreamAsync(stop.Token);
                 int read;
@@ -99,8 +99,7 @@ public static class SpeedTest
             }
         }
 
-        var result = await RunStreams(DownloadStreams, Stream, meter, "Download", cancel);
-        return result;
+        return await RunStreams(DownloadStreams, Stream, meter, "Download", cancel);
     }
 
     /// <summary>Upload speed in Mbps: test data (zeros) is sent to the speed test server.</summary>
@@ -133,18 +132,27 @@ public static class SpeedTest
         return await RunStreams(UploadStreams, Stream, meter, "Upload", cancel);
     }
 
+    /// <summary>
+    /// Runs the streams until the time is up. A stream that fails (for example the server says "too many requests")
+    /// stops on its own; the others go on, and the speed comes from the data that arrived.
+    /// </summary>
     private static async Task<double?> RunStreams(int count, Func<Task> stream, Meter meter, string what, CancellationToken cancel)
     {
-        try { await Task.WhenAll(Enumerable.Range(0, count).Select(_ => stream())); }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { /* time is up: normal end */ }
-        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        var failures = 0;
+        async Task Guarded()
         {
-            Log.Warn("speed", $"{what} test failed: {ex.Message}");
-            if (meter.Total == 0) return null;
+            try { await stream(); }
+            catch (OperationCanceledException) { /* time is up or the user clicked Stop */ }
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
+            {
+                if (Interlocked.Increment(ref failures) == 1) Log.Warn("speed", $"{what}: a connection stopped: {ex.Message}");
+            }
         }
+        await Task.WhenAll(Enumerable.Range(0, count).Select(_ => Guarded()));
         cancel.ThrowIfCancellationRequested();
-        var mbps = meter.Mbps;
-        Log.Info("speed", $"{what} {meter.Total / 1_000_000} MB in {meter.Elapsed.TotalSeconds:0.0} s, {count} connections: {mbps?.ToString("0") ?? "-"} Mbps");
+        var mbps = meter.Total > 0 ? meter.Mbps : null;
+        Log.Info("speed", $"{what} {meter.Total / 1_000_000} MB in {meter.Elapsed.TotalSeconds:0.0} s, {count} connections" +
+                          $"{(failures > 0 ? $" ({failures} stopped early)" : "")}: {mbps?.ToString("0") ?? "-"} Mbps");
         return mbps;
     }
 

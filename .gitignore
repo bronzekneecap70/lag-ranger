@@ -7,4 +7,4 @@ publish/
 assets/app.ico
 assets/fonts/
 assets/__pycache__/
-screenshots/
+/screenshots/

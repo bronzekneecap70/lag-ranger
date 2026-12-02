@@ -236,6 +236,12 @@ Check("speed only past check: no 'No answer'", !PastCheck.From(speedOnly, DateTi
 Check("ping only past check: no speed", !PastCheck.From(new CheckResult(Good(), Net(24), null, null, LinkKind.Cable), DateTime.Now).Summary.Contains("Mbps"));
 Check("plain tags", new[] { Level.Good, Level.Fair, Level.Bad }.Select(Rating.Tag).SequenceEqual(new[] { "GOOD", "OKAY", "BAD" }));
 
+var blocked = new CheckResult(Good(), PingStats.From(new double?[] { null, null }), 300, 30, LinkKind.Cable);
+Check("pings blocked but speed works: not 'no internet'", blocked.Place == ProblemPlace.PingBlocked && blocked.Overall == Level.Good && !blocked.MainLines.Any(l => l.Kind == Metric.PacketLoss));
+var failedSpeed = new CheckResult(null, empty, null, null, LinkKind.Cable, PingRun: false, SpeedFailed: true);
+Check("failed speed test is not 'good'", failedSpeed.Overall != Level.Good && failedSpeed.Headline.Contains("could not measure"));
+Check("speed only good: modest headline", speedOnly.Headline == "Your speed is good.");
+
 // ---- Measure report ----
 var report = MeasureReport.From(new[]
 {

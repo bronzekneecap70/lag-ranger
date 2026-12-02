@@ -35,7 +35,7 @@ public static class CheckRunner
         {
             var targets = new List<IPAddress>();
             if (link.Router is not null) targets.Add(link.Router);
-            if (online) targets.AddRange(Pinger.InternetServers);
+            if (online) targets.AddRange(Pinger.InternetServers.Where(a => !targets.Contains(a)));
             var step = online ? "Pinging your router and the internet..." : "Pinging your router...";
             progress.Report(new CheckProgress(step, 0));
             IReadOnlyDictionary<IPAddress, PingStats> pings = new Dictionary<IPAddress, PingStats>();
@@ -48,7 +48,8 @@ public static class CheckRunner
         }
 
         double? downMbps = null, upMbps = null;
-        if (!internet.NoAnswer)
+        // Speed tests run even when the servers do not answer pings: some networks block pings but not the internet.
+        if (online && (down || up))
         {
             if (down)
                 downMbps = await SpeedTest.DownloadAsync(new Progress<SpeedProgress>(p => progress.Report(new CheckProgress(
@@ -61,7 +62,8 @@ public static class CheckRunner
         }
         progress.Report(new CheckProgress("Done.", 1));
 
-        var result = new CheckResult(router, internet, downMbps, upMbps, link.Info.Kind, HomeOnly: !online, PingRun: ping);
+        var speedFailed = (down && downMbps is null) || (up && upMbps is null);
+        var result = new CheckResult(router, internet, downMbps, upMbps, link.Info.Kind, HomeOnly: !online, PingRun: ping, SpeedFailed: speedFailed);
         Log.Info("check", $"Done: ping {(ping ? internet.AverageMs.ToString("0") : "-")} ms, loss {(ping ? internet.LossPercent.ToString("0.#") : "-")} %, " +
                           $"jitter {(ping ? internet.JitterMs.ToString("0") : "-")} ms, router loss {router?.LossPercent.ToString("0.#") ?? "-"} %, " +
                           $"down {downMbps?.ToString("0") ?? "-"}, up {upMbps?.ToString("0") ?? "-"}, place {result.Place}");

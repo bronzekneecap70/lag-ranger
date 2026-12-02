@@ -3,7 +3,8 @@ namespace LagRanger.Core;
 /// <summary>Where a connection problem most likely is.</summary>
 /// RouterSilent = offline check, the router is there but does not answer pings (many routers do not).
 /// SpeedOnly = the user switched the ping test off, so Lag Ranger cannot tell where a slow speed starts.
-public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent, SpeedOnly }
+/// PingBlocked = the speed test works, but the internet servers do not answer pings (some work, school or VPN networks).
+public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent, SpeedOnly, PingBlocked }
 
 /// <summary>One line on the result card.</summary>
 public sealed record ResultLine(Metric Kind, double Value)
@@ -19,10 +20,14 @@ public sealed record ResultLine(Metric Kind, double Value)
 /// Internet = pings to large public servers. Speeds are null when the speed test did not run.
 /// HomeOnly = the user is offline: only the router was checked, and Internet holds the router's pings.
 /// PingRun = false when the user switched the ping test off (then Internet holds no pings).
+/// SpeedFailed = a speed test was ticked but the speed test server did not answer.
 /// </summary>
 public sealed record CheckResult(PingStats? Router, PingStats Internet, double? DownloadMbps, double? UploadMbps, LinkKind Link,
-    bool HomeOnly = false, bool PingRun = true)
+    bool HomeOnly = false, bool PingRun = true, bool SpeedFailed = false)
 {
+    /// <summary>Data came through the speed test, but the internet servers never answered a ping.</summary>
+    private bool PingBlocked => !HomeOnly && PingRun && Internet.NoAnswer && (DownloadMbps > 0 || UploadMbps > 0);
+
     /// <summary>The short result: ping, packet loss and speed (owner pick 1A). Jitter shows under "More info".</summary>
     public IReadOnlyList<ResultLine> MainLines
     {
@@ -30,7 +35,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         {
             var lines = new List<ResultLine>();
             if (RouterSilent) return lines; // no numbers to show: the router only stays quiet
-            if (PingRun)
+            if (PingRun && !PingBlocked)
             {
                 if (!Internet.NoAnswer) lines.Add(new ResultLine(Metric.Ping, Internet.AverageMs));
                 lines.Add(new ResultLine(Metric.PacketLoss, Internet.LossPercent));
@@ -57,7 +62,8 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
     /// <summary>Offline check: the router is known but does not answer pings.</summary>
     private bool RouterSilent => HomeOnly && Link != LinkKind.None && Router is not null && Internet.NoAnswer;
 
-    public Level Overall => Internet.NoAnswer ? Level.Bad : Rating.Worst(MainLines.Concat(MoreLines).Select(l => l.Level));
+    public Level Overall => Internet.NoAnswer && !PingBlocked ? Level.Bad
+        : (Level)Math.Max((int)Rating.Worst(MainLines.Concat(MoreLines).Select(l => l.Level)), (int)(SpeedFailed ? Level.Fair : Level.Good));
 
     /// <summary>
     /// Where the problem is. When the router itself loses pings or answers slowly, the problem is inside the home
@@ -68,6 +74,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         get
         {
             if (Link == LinkKind.None) return ProblemPlace.NoNetwork;
+            if (PingBlocked) return ProblemPlace.PingBlocked;
             if (!PingRun) return Overall == Level.Good ? ProblemPlace.None : ProblemPlace.SpeedOnly;
             if (HomeOnly)
             {
@@ -95,10 +102,13 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
                 case ProblemPlace.NoNetwork: return "Your PC is not connected to a network.";
                 case ProblemPlace.NoInternet: return "Your network works, but the internet does not answer.";
                 case ProblemPlace.RouterSilent: return "Your router does not answer pings.";
+                case ProblemPlace.PingBlocked: return "Your internet works, but this network blocks pings.";
                 case ProblemPlace.None: return HomeOnly
                     ? "Your home network is fine. Go online to check the internet too."
-                    : "Your connection is good for games, calls and streaming.";
+                    : PingRun ? "Your connection is good for games, calls and streaming." : "Your speed is good.";
             }
+            var bad = MainLines.Concat(MoreLines).Where(l => l.Level != Level.Good).ToList();
+            if (SpeedFailed && bad.Count == 0) return "Lag Ranger could not measure your speed: the speed test server did not answer.";
             var worst = MainLines.Concat(MoreLines).OrderByDescending(l => l.Level).ThenBy(l => (int)l.Kind).First();
             var what = worst.Kind switch
             {
@@ -120,6 +130,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
         ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",
         ProblemPlace.RouterSilent => "Many routers are set up like this. Go online for a full check.",
+        ProblemPlace.PingBlocked => "Some work, school and VPN networks do not let pings through. The speed numbers are still right.",
         ProblemPlace.SpeedOnly => "Tick \"Ping and packet loss\" too, and Lag Ranger finds where the problem starts.",
         _ => null,
     };

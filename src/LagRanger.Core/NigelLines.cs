@@ -69,7 +69,9 @@ public static class NigelLines
         ProblemPlace.RouterSilent => "Your router's playing possum, mate.",
         ProblemPlace.HomeNetwork => "Found the culprit, mate! It's hiding close to home.",
         ProblemPlace.Internet => "Your home's bonzer. The trouble's further down the track.",
+        ProblemPlace.PingBlocked => "Pings can't get through here, mate. Speed's still measured fair and square.",
         ProblemPlace.SpeedOnly => "Speed's a bit sluggish, mate. Let's sort it out.",
+        _ when r.SpeedFailed => "The speed server's gone quiet on us, mate. Give it another go in a minute.",
         _ => "Bonzer! Your connection's fit as a mallee bull!",
     };
 
