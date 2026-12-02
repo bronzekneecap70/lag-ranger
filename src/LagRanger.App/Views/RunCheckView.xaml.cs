@@ -42,10 +42,16 @@ public partial class RunCheckView : UserControl
         LineText.Text = Pages.Line(PageId.RunCheck);
         TitleInfo.ToolTip = "Lag Ranger pings your router and two big internet servers, then measures your speed. " +
                             "If something is wrong, it tells you if the problem is in your home or past your router.";
-        SpeedInfo.ToolTip = $"Downloads and uploads test data from Cloudflare's speed test server for about 14 seconds " +
-                            $"(at most {(SpeedTest.MaxDownloadBytes + SpeedTest.MaxUploadBytes) / 1_000_000} MB). " +
-                            "Switch it off on a metered connection.";
-        SpeedBox.IsChecked = Settings.Current.SpeedTest;
+        PingInfo.ToolTip = "Pings your router and two big internet servers for about 5 seconds. Shows ping, packet loss and jitter, " +
+                           "and where a problem starts: inside your home or past your router. Uses almost no data.";
+        DownInfo.ToolTip = $"Downloads test data from Cloudflare's speed test server over {SpeedTest.DownloadStreams} connections at once " +
+                           $"for {SpeedTest.DownloadTime.TotalSeconds:0} seconds, like the big speed test sites. A fast line uses a lot of data " +
+                           "(about 1 GB at 1000 Mbps). Untick it on a metered connection.";
+        UpInfo.ToolTip = $"Uploads test data (zeros) to Cloudflare's speed test server for {SpeedTest.UploadTime.TotalSeconds:0} seconds. " +
+                         "Nothing about you is sent. Untick it on a metered connection.";
+        PingBox.IsChecked = Settings.Current.PingTest;
+        DownBox.IsChecked = Settings.Current.DownloadTest;
+        UpBox.IsChecked = Settings.Current.UploadTest;
         FixInfo.ToolTip = "The most likely causes of what Lag Ranger found, most likely first, and what you can do. " +
                           "Lag Ranger changes nothing itself. A button only opens a page.";
         PastInfo.ToolTip = "Your last 20 checks, so you can see if the lag is new or always there. " +
@@ -60,22 +66,42 @@ public partial class RunCheckView : UserControl
     private void UpdateOnline()
     {
         OfflineNote.Visibility = Online.IsOn ? Visibility.Collapsed : Visibility.Visible;
-        SpeedBox.IsEnabled = Online.IsOn;
-        SpeedBox.ToolTip = Online.IsOn ? null : "The speed test needs the internet. Go online first.";
+        foreach (var box in new[] { DownBox, UpBox })
+        {
+            box.IsEnabled = Online.IsOn;
+            box.ToolTip = Online.IsOn ? null : "The speed tests need the internet. Go online first.";
+        }
+        UpdateParts();
     }
 
-    private void Speed_Changed(object sender, RoutedEventArgs e)
+    /// <summary>The tests that run now. Offline, only the ping to the router can run.</summary>
+    private CheckParts Parts => Online.IsOn
+        ? new CheckParts(PingBox.IsChecked == true, DownBox.IsChecked == true, UpBox.IsChecked == true)
+        : new CheckParts(true, false, false);
+
+    private void UpdateParts()
+    {
+        var parts = Parts;
+        RunButton.IsEnabled = parts.Any;
+        var seconds = (parts.Ping ? 5 : 0) + (parts.Download ? SpeedTest.DownloadTime.TotalSeconds : 0) + (parts.Upload ? SpeedTest.UploadTime.TotalSeconds : 0);
+        TimeText.Text = parts.Any ? $"Takes about {seconds + 2:0} seconds." : "Tick at least one test.";
+    }
+
+    private void Parts_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        Settings.Current.SpeedTest = SpeedBox.IsChecked == true;
+        Settings.Current.PingTest = PingBox.IsChecked == true;
+        Settings.Current.DownloadTest = DownBox.IsChecked == true;
+        Settings.Current.UploadTest = UpBox.IsChecked == true;
         Settings.Save();
+        UpdateParts();
     }
 
     private void GoOnline_Click(object sender, RoutedEventArgs e) => AskToGoOnline?.Invoke();
 
     private async void Run_Click(object sender, RoutedEventArgs e)
     {
-        if (_cancel is not null) return;
+        if (_cancel is not null || !Parts.Any) return;
         _cancel = new CancellationTokenSource();
         var online = Online.IsOn;
         ShowRunning();
@@ -86,7 +112,7 @@ public partial class RunCheckView : UserControl
                 StepText.Text = p.Step;
                 Progress.Value = p.Fraction;
             });
-            _pending = await CheckRunner.RunAsync(online, online && SpeedBox.IsChecked == true, progress, _cancel.Token);
+            _pending = await CheckRunner.RunAsync(online, Parts, progress, _cancel.Token);
             Chase.Finish(); // the result shows when the kangaroos have hopped away
         }
         catch (OperationCanceledException)

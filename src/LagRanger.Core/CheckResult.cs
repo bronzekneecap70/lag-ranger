@@ -2,7 +2,8 @@ namespace LagRanger.Core;
 
 /// <summary>Where a connection problem most likely is.</summary>
 /// RouterSilent = offline check, the router is there but does not answer pings (many routers do not).
-public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent }
+/// SpeedOnly = the user switched the ping test off, so Lag Ranger cannot tell where a slow speed starts.
+public enum ProblemPlace { None, HomeNetwork, Internet, NoInternet, NoNetwork, RouterSilent, SpeedOnly }
 
 /// <summary>One line on the result card.</summary>
 public sealed record ResultLine(Metric Kind, double Value)
@@ -17,9 +18,10 @@ public sealed record ResultLine(Metric Kind, double Value)
 /// Everything one Run Check found. Router = pings to the user's own router (home network).
 /// Internet = pings to large public servers. Speeds are null when the speed test did not run.
 /// HomeOnly = the user is offline: only the router was checked, and Internet holds the router's pings.
+/// PingRun = false when the user switched the ping test off (then Internet holds no pings).
 /// </summary>
 public sealed record CheckResult(PingStats? Router, PingStats Internet, double? DownloadMbps, double? UploadMbps, LinkKind Link,
-    bool HomeOnly = false)
+    bool HomeOnly = false, bool PingRun = true)
 {
     /// <summary>The short result: ping, packet loss and speed (owner pick 1A). Jitter shows under "More info".</summary>
     public IReadOnlyList<ResultLine> MainLines
@@ -28,9 +30,14 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         {
             var lines = new List<ResultLine>();
             if (RouterSilent) return lines; // no numbers to show: the router only stays quiet
-            if (!Internet.NoAnswer) lines.Add(new ResultLine(Metric.Ping, Internet.AverageMs));
-            lines.Add(new ResultLine(Metric.PacketLoss, Internet.LossPercent));
+            if (PingRun)
+            {
+                if (!Internet.NoAnswer) lines.Add(new ResultLine(Metric.Ping, Internet.AverageMs));
+                lines.Add(new ResultLine(Metric.PacketLoss, Internet.LossPercent));
+            }
             if (DownloadMbps is { } down) lines.Add(new ResultLine(Metric.Download, down));
+            // Upload only: it is the one number, so it shows at once.
+            if (DownloadMbps is null && UploadMbps is { } up) lines.Add(new ResultLine(Metric.Upload, up));
             return lines;
         }
     }
@@ -41,8 +48,8 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         get
         {
             var lines = new List<ResultLine>();
-            if (Internet.Received > 1) lines.Add(new ResultLine(Metric.Jitter, Internet.JitterMs));
-            if (UploadMbps is { } up) lines.Add(new ResultLine(Metric.Upload, up));
+            if (PingRun && Internet.Received > 1) lines.Add(new ResultLine(Metric.Jitter, Internet.JitterMs));
+            if (DownloadMbps is not null && UploadMbps is { } up) lines.Add(new ResultLine(Metric.Upload, up));
             return lines;
         }
     }
@@ -61,6 +68,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         get
         {
             if (Link == LinkKind.None) return ProblemPlace.NoNetwork;
+            if (!PingRun) return Overall == Level.Good ? ProblemPlace.None : ProblemPlace.SpeedOnly;
             if (HomeOnly)
             {
                 if (Router is null) return ProblemPlace.NoNetwork;
@@ -112,6 +120,7 @@ public sealed record CheckResult(PingStats? Router, PingStats Internet, double? 
         ProblemPlace.NoNetwork => "Check the cable or the Wi-Fi connection.",
         ProblemPlace.NoInternet => "Restart your router. If that does not help, ask your internet provider.",
         ProblemPlace.RouterSilent => "Many routers are set up like this. Go online for a full check.",
+        ProblemPlace.SpeedOnly => "Tick \"Ping and packet loss\" too, and Lag Ranger finds where the problem starts.",
         _ => null,
     };
 

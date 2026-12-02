@@ -35,7 +35,13 @@ stingrays. While the check runs, Nigel jumps in his jeep and flees a mob of kang
 
 ### Run Check
 
-One big button. Lag Ranger pings your own router and two big internet servers, and (if you want) runs a speed test.
+One big button. Tick the tests you want:
+
+- **Ping and packet loss**: Lag Ranger pings your own router and two big internet servers (about 5 seconds).
+- **Download speed** and **Upload speed**: a real bandwidth test with Cloudflare's speed test server. Like the big
+  speed test sites, it uses several connections at once for a fixed time (10 s down, 8 s up), so a fast line gets
+  full. You see the speed live while it runs.
+
 Then you get a short answer:
 
 | Line | What it means |
@@ -45,7 +51,7 @@ Then you get a short answer:
 | **Download** | Your download speed right now. |
 | *More info* | Jitter (how much the ping jumps), upload speed, and your router's own ping. |
 
-Every line gets a tag: **BONZER** (good), **DODGY** (so-so) or **CROOK** (bad). Hover over a tag or an ⓘ mark for the details.
+Every line gets a tag: **GOOD**, **OKAY** or **BAD**. Hover over a tag or an ⓘ mark for the details.
 
 Lag Ranger also tells you **where the problem starts**: inside your home (often Wi-Fi) or past your router
 (your internet provider or further away).
@@ -71,8 +77,10 @@ The programs with open internet connections right now, the busiest first, and yo
 **Measure Each App** (optional): Windows tells the speed of each program only to programs with admin rights.
 When you click the button, Lag Ranger explains this first. Then Windows asks you for permission, and a small helper
 with admin rights counts for 10 seconds how much each program downloads and uploads. It reads no data, changes
-nothing and closes. Lag Ranger itself never runs with admin rights. A program that uses more than half of your
-internet gets the **HOGGING** tag.
+nothing and closes. Lag Ranger itself never runs with admin rights. While the helper runs, a yellow
+**Admin mode is on** box counts down. Then you get a plain **Measure Report**: every program that used the internet,
+its download and upload speed and its share of all traffic. A program that uses more than half of your internet
+gets the **HOGGING** tag.
 
 <p align="center"><img src="docs/screenshots/apps.png" width="720" alt="What Uses My Internet with measured speeds"></p>
 
@@ -81,6 +89,12 @@ internet gets the **HOGGING** tag.
 How your PC connects to your router, your Wi-Fi signal, the speed between PC and router, and one tip.
 
 <p align="center"><img src="docs/screenshots/wifi-or-cable.png" width="720" alt="Wi-Fi or Cable"></p>
+
+### Fix Common Problems
+
+Step-by-step fixes for the problems people meet most, easiest first: games lag, slow internet, speed lower than
+your plan, video calls that freeze, Wi-Fi drops, lag only in the evening, and no internet at all. Where Lag Ranger
+can help, a step has a button (for example Run Check or Wi-Fi Settings). Lag Ranger changes nothing itself.
 
 ---
 
@@ -111,7 +125,7 @@ Short version: **Lag Ranger measures your connection, not you.**
 | Feature | What is sent |
 |---|---|
 | Ping check | Small pings to Cloudflare (1.1.1.1) and Google (8.8.8.8). |
-| Speed test (tick box) | Test data to and from Cloudflare's speed test (about 14 seconds, at most 125 MB). |
+| Download / Upload speed (tick boxes) | Test data (zeros) to and from Cloudflare's speed test, about 18 seconds. A fast line uses more data (about 1 GB at 1000 Mbps). Untick them on a metered connection. |
 | Check for updates | A request to GitHub for the newest version. With **Update Now**, it downloads the new LagRanger.exe and checks it (SHA-256) before use. |
 | Report a Bug / Request a Feature | Only what you type (you see the full text first), the program version and, if you tick the box, the last lines of the log. |
 

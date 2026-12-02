@@ -37,13 +37,47 @@
                         Margin="0,2,0,0"/>
                 <!-- Optional: measure each program's speed (needs admin for 10 seconds) -->
                 <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,14"/>
-                <WrapPanel>
+                <WrapPanel x:Name="MeasureRow">
                     <Button x:Name="MeasureButton" Style="{StaticResource LimeButton}" Content="Measure Each App" Click="Measure_Click"
                             Margin="0,0,12,6" ToolTip="Measure how much each program downloads and uploads, for 10 seconds. Needs admin rights."/>
                     <TextBlock x:Name="MeasureNote" Style="{StaticResource Soft}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,6"
                                Text="See the speed of each program. Needs admin for 10 seconds."/>
                     <ContentControl x:Name="MeasureInfo" Style="{StaticResource InfoMark}" VerticalAlignment="Center" Margin="0,0,0,6"/>
                 </WrapPanel>
+                <!-- While the helper measures: say clearly that admin rights are in use, and for how long -->
+                <Border x:Name="AdminBanner" Visibility="Collapsed" Padding="16,12" CornerRadius="8" BorderThickness="1"
+                        Background="{DynamicResource FairTagBrush}" BorderBrush="{DynamicResource FairBrush}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7EF;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource FairBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Text="Admin mode is on" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FairBrush}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AdminText" FontSize="14" Margin="0,4,0,8"/>
+                        <ProgressBar x:Name="AdminProgress" Minimum="0" Maximum="1"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- The measure report: a plain table, all measured programs -->
+        <Border x:Name="ReportCard" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Measure Report"/>
+                        <ContentControl x:Name="ReportInfo" Style="{StaticResource InfoMark}" Margin="8,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="Close Report" Click="CloseReport_Click"
+                            VerticalAlignment="Center" ToolTip="Hide the report. Measure again at any time."/>
+                </Grid>
+                <TextBlock x:Name="ReportHeadline" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                <TextBlock x:Name="ReportLine" Style="{StaticResource Soft}" FontSize="14" Margin="0,2,0,14" TextWrapping="Wrap"/>
+                <Grid x:Name="ReportTable"/>
             </StackPanel>
         </Border>
     </StackPanel>

@@ -9,8 +9,8 @@ public sealed record PastCheck(DateTime Time, double? PingMs, double? LossPercen
 {
     public static PastCheck From(CheckResult result, DateTime time) => new(
         time,
-        result.Internet.NoAnswer ? null : Math.Round(result.Internet.AverageMs, 1),
-        result.Internet.Sent == 0 ? null : Math.Round(result.Internet.LossPercent, 1),
+        !result.PingRun || result.Internet.NoAnswer ? null : Math.Round(result.Internet.AverageMs, 1),
+        !result.PingRun || result.Internet.Sent == 0 ? null : Math.Round(result.Internet.LossPercent, 1),
         result.DownloadMbps is { } d ? Math.Round(d, 1) : null,
         result.UploadMbps is { } u ? Math.Round(u, 1) : null,
         result.Overall, result.HomeOnly, result.Link);
@@ -34,9 +34,11 @@ public sealed record PastCheck(DateTime Time, double? PingMs, double? LossPercen
         get
         {
             var parts = new List<string>();
-            parts.Add(PingMs is { } p ? Rating.Format(Metric.Ping, p) : "No answer");
+            if (PingMs is { } p) parts.Add(Rating.Format(Metric.Ping, p));
+            else if (LossPercent is not null) parts.Add("No answer"); // pinged, nothing came back
             if (LossPercent is { } l && PingMs is not null) parts.Add($"{Rating.Format(Metric.PacketLoss, l)} lost");
-            if (DownloadMbps is { } d) parts.Add(Rating.Format(Metric.Download, d));
+            if (DownloadMbps is { } d) parts.Add($"{Rating.Format(Metric.Download, d)} down");
+            if (UploadMbps is { } u) parts.Add($"{Rating.Format(Metric.Upload, u)} up");
             return string.Join(", ", parts);
         }
     }

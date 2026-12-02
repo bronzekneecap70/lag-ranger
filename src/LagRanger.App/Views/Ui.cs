@@ -16,7 +16,7 @@ internal static class Ui
         ToolTip = help,
     };
 
-    /// <summary>A status tag (BONZER / DODGY / CROOK / HOGGING) with its hover text.</summary>
+    /// <summary>A status tag (GOOD / OKAY / BAD / HOGGING) with its hover text.</summary>
     public static Border Tag(string text, Level level, string help)
     {
         var (fg, bg) = level switch

@@ -14,9 +14,9 @@ Check("ping 24 ms is good", Rating.Rate(Metric.Ping, 24) == Level.Good);
 Check("ping 40 ms (on the limit) is good", Rating.Rate(Metric.Ping, 40) == Level.Good);
 Check("ping 60 ms is fair", Rating.Rate(Metric.Ping, 60) == Level.Fair);
 Check("ping 150 ms is bad", Rating.Rate(Metric.Ping, 150) == Level.Bad);
-Check("2 % loss is fair (sheet: DODGY)", Rating.Tag(Rating.Rate(Metric.PacketLoss, 2)) == "DODGY");
-Check("0 % loss is BONZER", Rating.Tag(Rating.Rate(Metric.PacketLoss, 0)) == "BONZER");
-Check("5 % loss is CROOK", Rating.Tag(Rating.Rate(Metric.PacketLoss, 5)) == "CROOK");
+Check("2 % loss is fair (OKAY)", Rating.Tag(Rating.Rate(Metric.PacketLoss, 2)) == "OKAY");
+Check("0 % loss is GOOD", Rating.Tag(Rating.Rate(Metric.PacketLoss, 0)) == "GOOD");
+Check("5 % loss is BAD", Rating.Tag(Rating.Rate(Metric.PacketLoss, 5)) == "BAD");
 Check("100 Mbps download is good", Rating.Rate(Metric.Download, 100) == Level.Good);
 Check("8 Mbps download is bad", Rating.Rate(Metric.Download, 8) == Level.Bad);
 Check("upload 5 Mbps is fair", Rating.Rate(Metric.Upload, 5) == Level.Fair);
@@ -221,6 +221,40 @@ var bug = Reports.BugText("It crashed.", "0.1.0", "Windows 11", Enumerable.Range
 Check("bug report keeps only the last log lines", bug.Contains("line 99") && !bug.Contains("line 39\n"));
 Check("bug report without a log", !Reports.BugText("x", "1", "w", null).Contains("Log"));
 Check("subject is short", Reports.Subject(new string('a', 100)).Length == 60);
+
+// ---- Tests the user can tick off ----
+var empty = PingStats.From(Array.Empty<double?>());
+var speedOnly = new CheckResult(null, empty, 900, 40, LinkKind.Cable, PingRun: false);
+Check("speed only: no ping lines", speedOnly.MainLines.All(l => l.Kind is Metric.Download) && speedOnly.MoreLines.All(l => l.Kind is Metric.Upload));
+Check("speed only, good: fine", speedOnly.Place == ProblemPlace.None);
+var slowOnly = new CheckResult(null, empty, 5, 1, LinkKind.Cable, PingRun: false);
+Check("speed only, slow: place unknown", slowOnly.Place == ProblemPlace.SpeedOnly && slowOnly.PlaceText!.Contains("Ping"));
+Check("speed only, slow: has fixes", Advice.For(slowOnly, new LinkInfo(LinkKind.Cable, "", null, null, null)).Count > 0);
+var uploadOnly = new CheckResult(null, empty, null, 30, LinkKind.Cable, PingRun: false);
+Check("upload only: upload on the main card", uploadOnly.MainLines.Single().Kind == Metric.Upload);
+Check("speed only past check: no 'No answer'", !PastCheck.From(speedOnly, DateTime.Now).Summary.Contains("No answer"));
+Check("ping only past check: no speed", !PastCheck.From(new CheckResult(Good(), Net(24), null, null, LinkKind.Cable), DateTime.Now).Summary.Contains("Mbps"));
+Check("plain tags", new[] { Level.Good, Level.Fair, Level.Bad }.Select(Rating.Tag).SequenceEqual(new[] { "GOOD", "OKAY", "BAD" }));
+
+// ---- Measure report ----
+var report = MeasureReport.From(new[]
+{
+    new AppMeasure("Browser", 5_000_000, 100_000), new AppMeasure("browser", 1_000_000, 0),
+    new AppMeasure("Chat", 20_000, 10_000), new AppMeasure("Idle", 0, 0), new AppMeasure("Tiny", 50, 0),
+}, 10);
+Check("report merges programs by name", report.Rows.Count(r => r.Name.Equals("Browser", StringComparison.OrdinalIgnoreCase)) == 1);
+Check("report keeps small programs, drops silent ones", report.Rows.Count == 3 && report.Rows.Any(r => r.Name == "Tiny"));
+Check("report busiest first + hogging", report.Rows[0].Name == "Browser" && report.Rows[0].Hogging && report.Headline.Contains("Browser"));
+Check("report shares add up", Math.Abs(report.Rows.Sum(r => r.SharePercent) - 100) < 0.01);
+Check("trickle shows as under 0.1", ReportRow.Speed(0.0004) == "Under 0.1 Mbps");
+Check("empty report", MeasureReport.From(Array.Empty<AppMeasure>(), 10).Headline.StartsWith("No program"));
+
+// ---- Fix Common Problems ----
+Check("common problems: several", CommonProblems.All.Count >= 5);
+Check("common problems: unique ids", CommonProblems.All.Select(p => p.Id).Distinct().Count() == CommonProblems.All.Count);
+Check("common problems: each has steps and a button", CommonProblems.All.All(p => p.Steps.Count >= 3 && p.Steps.Any(s => s.Action != FixAction.None)));
+Check("every step button has a label", CommonProblems.All.SelectMany(p => p.Steps).Where(s => s.Action != FixAction.None)
+    .All(s => new Fix("", "", "", "", s.Action).ActionText is not null));
 
 Console.WriteLine($"{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;

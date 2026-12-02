@@ -12,7 +12,10 @@ public sealed class Settings
     public bool HolidayCostumes { get; set; } = true;
     /// <summary>The user allowed internet checks (pings to public servers and the speed test).</summary>
     public bool Online { get; set; }
-    public bool SpeedTest { get; set; } = true;
+    /// <summary>The parts of Run Check the user ticked.</summary>
+    public bool PingTest { get; set; } = true;
+    public bool DownloadTest { get; set; } = true;
+    public bool UploadTest { get; set; } = true;
 
     private static string FilePath => Path.Combine(AppData.Folder, "settings.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };

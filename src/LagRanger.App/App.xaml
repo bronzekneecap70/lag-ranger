@@ -120,7 +120,7 @@
             </Setter>
         </Style>
 
-        <!-- Status tag (BONZER / DODGY / CROOK / HOGGING): pill with a colored border. Colors are set in code. -->
+        <!-- Status tag (GOOD / OKAY / BAD / HOGGING): pill with a colored border. Colors are set in code. -->
         <Style x:Key="Tag" TargetType="Border">
             <Setter Property="CornerRadius" Value="11"/>
             <Setter Property="BorderThickness" Value="1.5"/>
@@ -284,6 +284,31 @@
             <Setter Property="Padding" Value="40,14"/>
         </Style>
         <!-- Text link inside a sentence ("More info") -->
+        <!-- A whole card header that opens and closes the card (Fix Common Problems) -->
+        <Style x:Key="CardHeaderButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="LinkButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource SkyBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>

@@ -28,14 +28,17 @@ public partial class MainWindow : Window
         RunTab.Content = TabText("", PageId.RunCheck);
         AppsTab.Content = TabText("", PageId.WhatUsesMyInternet);
         LinkTab.Content = TabText("", PageId.MyConnection);
+        FixTab.Content = TabText("", PageId.FixProblems);
         RunTab.ToolTip = Pages.Help(PageId.RunCheck);
         AppsTab.ToolTip = Pages.Help(PageId.WhatUsesMyInternet);
         LinkTab.ToolTip = Pages.Help(PageId.MyConnection);
+        FixTab.ToolTip = Pages.Help(PageId.FixProblems);
         VersionText.Text = "Version " + AppInfo.Version;
 
         RunPage.AskToGoOnline = AskToGoOnline;
         RunPage.Say += Nigel.Say;
         RunPage.FixRequested += OnFix;
+        FixPage.FixRequested += OnFix;
         AppsPage.Say += Nigel.Say;
         RunPage.Driving += _ => UpdateNigel();
         // Cards use the full page width (up to 900), so every page lines up and long names wrap.
@@ -160,6 +163,8 @@ public partial class MainWindow : Window
             case FixAction.OpenAppsPage: AppsTab.IsChecked = true; break;
             case FixAction.GoOnline: AskToGoOnline(); break;
             case FixAction.MeasureApps: AppsTab.IsChecked = true; AppsPage.MeasureWithAdmin(); break;
+            case FixAction.RunCheck: RunTab.IsChecked = true; break;
+            case FixAction.OpenConnectionPage: LinkTab.IsChecked = true; break;
         }
     }
 
@@ -192,6 +197,7 @@ public partial class MainWindow : Window
         RunPage.Visibility = RunTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         AppsPage.Visibility = AppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         LinkPage.Visibility = LinkTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        FixPage.Visibility = FixTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Scroller.ScrollToTop();
     }
 

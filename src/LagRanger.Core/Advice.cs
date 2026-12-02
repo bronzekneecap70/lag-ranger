@@ -1,7 +1,7 @@
 namespace LagRanger.Core;
 
 /// <summary>What a fix button does. Lag Ranger itself changes nothing: a button only opens a page.</summary>
-public enum FixAction { None, OpenWiFiSettings, OpenNetworkSettings, OpenAppsPage, GoOnline, MeasureApps }
+public enum FixAction { None, OpenWiFiSettings, OpenNetworkSettings, OpenAppsPage, GoOnline, MeasureApps, RunCheck, OpenConnectionPage }
 
 /// <summary>One likely cause of a problem: what it is, why it causes the problem, and what the user can do.</summary>
 public sealed record Fix(string Id, string Cause, string Why, string Todo, FixAction Action = FixAction.None)
@@ -13,6 +13,8 @@ public sealed record Fix(string Id, string Cause, string Why, string Todo, FixAc
         FixAction.OpenAppsPage => "What Uses My Internet",
         FixAction.GoOnline => "Go Online",
         FixAction.MeasureApps => "Measure Each App",
+        FixAction.RunCheck => "Run Check",
+        FixAction.OpenConnectionPage => "Wi-Fi or Cable",
         _ => null,
     };
 }
@@ -59,6 +61,10 @@ public static class Advice
                     list.Add(BadCable);
                 }
                 list.Add(BusyNetwork);
+                list.Add(RouterRestart);
+                break;
+            case ProblemPlace.SpeedOnly:
+                AddForLines(r, list);
                 list.Add(RouterRestart);
                 break;
             case ProblemPlace.Internet:

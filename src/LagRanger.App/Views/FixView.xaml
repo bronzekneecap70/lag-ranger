@@ -1,0 +1,12 @@
+<UserControl x:Class="LagRanger.App.Views.FixView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}"/>
+            <ContentControl x:Name="TitleInfo" Style="{StaticResource InfoMark}" Margin="10,6,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="LineText" Style="{StaticResource PageLine}"/>
+        <StackPanel x:Name="Problems"/>
+    </StackPanel>
+</UserControl>

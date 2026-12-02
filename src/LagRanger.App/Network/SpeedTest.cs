@@ -1,47 +1,86 @@
 using System.Diagnostics;
+using System.IO;
+using System.Net;
 using System.Net.Http;
 using LagRanger.App.Services;
 using LagRanger.Core;
 
 namespace LagRanger.App.Network;
 
+/// <summary>Progress of a speed test: the share of the time used, and the speed so far (null at the start).</summary>
+public readonly record struct SpeedProgress(double Fraction, double? Mbps);
+
 /// <summary>
-/// Download and upload speed with Cloudflare's public speed test server (speed.cloudflare.com). Runs only when
-/// the user is online and has the speed test switched on. It sends only test data (zeros), nothing about the user.
-/// Limits: at most <see cref="MaxDownloadBytes"/> down and <see cref="MaxUploadBytes"/> up, a few seconds each.
+/// Bandwidth test with Cloudflare's public speed test server (speed.cloudflare.com). Runs only when the user is
+/// online and has ticked the test. It sends only test data (zeros), nothing about the user.
+/// Like the big speed test sites, it uses several connections at the same time for a fixed time, so a fast line
+/// gets full. The first seconds are not counted: a connection needs a moment to reach full speed.
 /// </summary>
 public static class SpeedTest
 {
     private const string Server = "https://speed.cloudflare.com";
-    public const long MaxDownloadBytes = 100_000_000;
-    public const long MaxUploadBytes = 25_000_000;
-    private const int Streams = 4;
-    private static readonly TimeSpan DownloadTime = TimeSpan.FromSeconds(8);
-    private static readonly TimeSpan UploadTime = TimeSpan.FromSeconds(6);
-    private static readonly TimeSpan WarmUp = TimeSpan.FromSeconds(1);
+    public const int DownloadStreams = 8, UploadStreams = 6;
+    public static readonly TimeSpan DownloadTime = TimeSpan.FromSeconds(10), UploadTime = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan WarmUp = TimeSpan.FromSeconds(2);
+
+    /// <summary>Safety limits (a 2.5 Gbps line fills them in the test time).</summary>
+    public const long MaxDownloadBytes = 3_000_000_000, MaxUploadBytes = 1_500_000_000;
 
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        // One TCP connection per stream (HTTP/1.1), as the speed test sites do.
+        var handler = new SocketsHttpHandler { MaxConnectionsPerServer = 16, AutomaticDecompression = DecompressionMethods.None };
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        client.DefaultRequestVersion = HttpVersion.Version11;
+        client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("LagRanger/" + AppInfo.Version);
         return client;
     }
 
-    /// <summary>Download speed in Mbps. The first second is not counted (the connection speeds up first).</summary>
-    public static async Task<double?> DownloadAsync(IProgress<double>? progress, CancellationToken cancel)
+    /// <summary>Counts bytes and gives the speed after the warm-up.</summary>
+    private sealed class Meter(TimeSpan length)
     {
-        long total = 0, counted = 0;
-        var clock = Stopwatch.StartNew();
-        TimeSpan? countFrom = null;
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private long _total, _counted, _startTicks = -1;
+        public long Total => Interlocked.Read(ref _total);
+        public TimeSpan Elapsed => _clock.Elapsed;
+
+        public void Add(int bytes)
+        {
+            Interlocked.Add(ref _total, bytes);
+            if (_clock.Elapsed < WarmUp) return;
+            Interlocked.CompareExchange(ref _startTicks, _clock.Elapsed.Ticks, -1);
+            Interlocked.Add(ref _counted, bytes);
+        }
+
+        public double? Mbps
+        {
+            get
+            {
+                var start = Interlocked.Read(ref _startTicks);
+                if (start < 0) return Total > 0 ? CheckResult.Mbps(Total, _clock.Elapsed) : null;
+                var time = _clock.Elapsed - TimeSpan.FromTicks(start);
+                return time.TotalSeconds < 0.5 ? null : CheckResult.Mbps(Interlocked.Read(ref _counted), time);
+            }
+        }
+
+        public SpeedProgress Progress => new(Math.Min(1, _clock.Elapsed / length), Mbps);
+    }
+
+    /// <summary>Download speed in Mbps.</summary>
+    public static async Task<double?> DownloadAsync(IProgress<SpeedProgress>? progress, CancellationToken cancel)
+    {
+        var meter = new Meter(DownloadTime);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         stop.CancelAfter(DownloadTime);
+        var lastReport = TimeSpan.Zero;
 
         async Task Stream()
         {
-            var buffer = new byte[64 * 1024];
-            while (!stop.IsCancellationRequested && Interlocked.Read(ref total) < MaxDownloadBytes)
+            var buffer = new byte[128 * 1024];
+            while (!stop.IsCancellationRequested && meter.Total < MaxDownloadBytes)
             {
                 using var response = await Http.GetAsync($"{Server}/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, stop.Token);
                 response.EnsureSuccessStatusCode();
@@ -49,62 +88,90 @@ public static class SpeedTest
                 int read;
                 while ((read = await body.ReadAsync(buffer, stop.Token)) > 0)
                 {
-                    Interlocked.Add(ref total, read);
-                    if (clock.Elapsed >= WarmUp)
+                    meter.Add(read);
+                    if (meter.Elapsed - lastReport > TimeSpan.FromMilliseconds(250))
                     {
-                        countFrom ??= clock.Elapsed;
-                        Interlocked.Add(ref counted, read);
+                        lastReport = meter.Elapsed;
+                        progress?.Report(meter.Progress);
                     }
-                    progress?.Report(Math.Min(1, clock.Elapsed / DownloadTime));
-                    if (Interlocked.Read(ref total) >= MaxDownloadBytes) return;
+                    if (meter.Total >= MaxDownloadBytes) return;
                 }
             }
         }
 
-        try { await Task.WhenAll(Enumerable.Range(0, Streams).Select(_ => Stream())); }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { /* time is up: normal end */ }
-        catch (HttpRequestException ex)
-        {
-            Log.Warn("speed", "Download test failed: " + ex.Message);
-            if (counted == 0) return null;
-        }
-        cancel.ThrowIfCancellationRequested();
-        var time = clock.Elapsed - (countFrom ?? clock.Elapsed);
-        Log.Info("speed", $"Download {total / 1_000_000} MB in {clock.Elapsed.TotalSeconds:0.0} s");
-        return counted > 0 ? CheckResult.Mbps(counted, time) : null;
+        var result = await RunStreams(DownloadStreams, Stream, meter, "Download", cancel);
+        return result;
     }
 
     /// <summary>Upload speed in Mbps: test data (zeros) is sent to the speed test server.</summary>
-    public static async Task<double?> UploadAsync(IProgress<double>? progress, CancellationToken cancel)
+    public static async Task<double?> UploadAsync(IProgress<SpeedProgress>? progress, CancellationToken cancel)
     {
-        const int chunk = 2_000_000;
-        var data = new byte[chunk];
-        long sent = 0;
-        var clock = Stopwatch.StartNew();
+        var meter = new Meter(UploadTime);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         stop.CancelAfter(UploadTime);
-
-        async Task Stream()
+        var lastReport = TimeSpan.Zero;
+        void Sent(int bytes)
         {
-            while (!stop.IsCancellationRequested && Interlocked.Read(ref sent) < MaxUploadBytes)
+            meter.Add(bytes);
+            if (meter.Elapsed - lastReport > TimeSpan.FromMilliseconds(250))
             {
-                using var content = new ByteArrayContent(data);
-                using var response = await Http.PostAsync($"{Server}/__up", content, stop.Token);
-                response.EnsureSuccessStatusCode();
-                Interlocked.Add(ref sent, chunk);
-                progress?.Report(Math.Min(1, clock.Elapsed / UploadTime));
+                lastReport = meter.Elapsed;
+                progress?.Report(meter.Progress);
             }
         }
 
-        try { await Task.WhenAll(Enumerable.Range(0, Streams).Select(_ => Stream())); }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { }
-        catch (HttpRequestException ex)
+        async Task Stream()
         {
-            Log.Warn("speed", "Upload test failed: " + ex.Message);
-            if (sent == 0) return null;
+            while (!stop.IsCancellationRequested && meter.Total < MaxUploadBytes)
+            {
+                using var content = new ZeroContent(25_000_000, Sent);
+                using var response = await Http.PostAsync($"{Server}/__up", content, stop.Token);
+                response.EnsureSuccessStatusCode();
+            }
+        }
+
+        return await RunStreams(UploadStreams, Stream, meter, "Upload", cancel);
+    }
+
+    private static async Task<double?> RunStreams(int count, Func<Task> stream, Meter meter, string what, CancellationToken cancel)
+    {
+        try { await Task.WhenAll(Enumerable.Range(0, count).Select(_ => stream())); }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { /* time is up: normal end */ }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            Log.Warn("speed", $"{what} test failed: {ex.Message}");
+            if (meter.Total == 0) return null;
         }
         cancel.ThrowIfCancellationRequested();
-        Log.Info("speed", $"Upload {sent / 1_000_000} MB in {clock.Elapsed.TotalSeconds:0.0} s");
-        return sent > 0 ? CheckResult.Mbps(sent, clock.Elapsed) : null;
+        var mbps = meter.Mbps;
+        Log.Info("speed", $"{what} {meter.Total / 1_000_000} MB in {meter.Elapsed.TotalSeconds:0.0} s, {count} connections: {mbps?.ToString("0") ?? "-"} Mbps");
+        return mbps;
+    }
+
+    /// <summary>Test data (zeros) that reports each block as it goes out, so the upload speed is live.</summary>
+    private sealed class ZeroContent(long length, Action<int> sent) : HttpContent
+    {
+        private static readonly byte[] Block = new byte[64 * 1024];
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            await SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancel)
+        {
+            var left = length;
+            while (left > 0)
+            {
+                var n = (int)Math.Min(Block.Length, left);
+                await stream.WriteAsync(Block.AsMemory(0, n), cancel);
+                sent(n);
+                left -= n;
+            }
+        }
+
+        protected override bool TryComputeLength(out long size)
+        {
+            size = length;
+            return true;
+        }
     }
 }

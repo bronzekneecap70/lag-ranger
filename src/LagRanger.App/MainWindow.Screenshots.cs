@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using LagRanger.App.Controls;
 using LagRanger.App.Services;
+using LagRanger.App.Network;
 using LagRanger.Core;
 
 namespace LagRanger.App;
@@ -72,8 +73,9 @@ public partial class MainWindow
             ("1-start", () => { RunTab.IsChecked = true; RunPage.ShowStartCard(); Nigel.Say(NigelLines.Catchphrases[0]); }),
             ("2-chase", () => { RunTab.IsChecked = true; RunPage.ShowChaseStill("Measuring your download speed...", 0.55); }),
             ("3-result", () => { RunTab.IsChecked = true; RunPage.ShowResult(sample, wifi); }),
-            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); if (holidays) AppsPage.ShowMeasuredNote(DateTime.Now); }),
+            ("4-apps", () => { AppsTab.IsChecked = true; AppsPage.Show(apps); AppsPage.ShowTotals(totals.Down, totals.Up); AppsPage.StopUpdates(); if (holidays) AppsPage.ShowReport(MeasureReport.From(SampleMeasures(), AppMeter.Seconds), DateTime.Now); }),
             ("5-connection", () => { LinkTab.IsChecked = true; LinkPage.Show(wifi); }),
+            ("5b-fix", () => { FixTab.IsChecked = true; FixPage.Open(0); }),
         };
 
         foreach (var theme in new[] { ThemeChoice.Dark, ThemeChoice.Light })
@@ -141,6 +143,12 @@ public partial class MainWindow
         var internet = PingStats.From(Enumerable.Range(0, 20).Select(i => i is 4 or 11 ? (double?)null : 24 + (i % 5) * 3).ToList());
         return new CheckResult(router, internet, 18.2, 4.1, LinkKind.WiFi);
     }
+
+    private static IReadOnlyList<AppMeasure> SampleMeasures() => new[]
+    {
+        new AppMeasure("Cloud backup", 40_000, 1_860_000), new AppMeasure("Web browser", 290_000, 20_000),
+        new AppMeasure("Voice chat", 9_000, 8_000), new AppMeasure("Windows Update", 120, 60),
+    };
 
     private static IReadOnlyList<AppUse> SampleApps() => new[]
     {

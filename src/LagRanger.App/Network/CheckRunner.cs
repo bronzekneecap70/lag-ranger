@@ -14,44 +14,63 @@ public sealed record CheckProgress(string Step, double Fraction);
 /// </summary>
 public static class CheckRunner
 {
-    public static async Task<CheckResult> RunAsync(bool online, bool speedTest, IProgress<CheckProgress> progress, CancellationToken cancel)
+    /// <summary>Runs the parts the user ticked. Download and upload run only online.</summary>
+    public static async Task<CheckResult> RunAsync(bool online, CheckParts parts, IProgress<CheckProgress> progress, CancellationToken cancel)
     {
-        Log.Info("check", $"Start: {(online ? "online" : "home network only")}, speed test {(online && speedTest ? "on" : "off")}");
+        var down = online && parts.Download;
+        var up = online && parts.Upload;
+        var ping = parts.Ping || (!down && !up); // offline with only speed ticked: the router check still runs
+        Log.Info("check", $"Start: {(online ? "online" : "home network only")}, ping {(ping ? "on" : "off")}, " +
+                          $"download {(down ? "on" : "off")}, upload {(up ? "on" : "off")}");
         var link = await Task.Run(LinkReader.Read, cancel);
 
-        var targets = new List<IPAddress>();
-        if (link.Router is not null) targets.Add(link.Router);
-        if (online) targets.AddRange(Pinger.InternetServers);
+        // Share of the progress bar, by the time each part takes: pings ~5 s, download ~10 s, upload ~8 s.
+        double pingTime = ping ? 5 : 0, downTime = down ? SpeedTest.DownloadTime.TotalSeconds : 0, upTime = up ? SpeedTest.UploadTime.TotalSeconds : 0;
+        var all = pingTime + downTime + upTime;
+        double pingShare = pingTime / all, downShare = downTime / all, upShare = upTime / all;
 
-        // Share of the progress bar: pings 30 %, download 45 %, upload 25 % (pings only: 100 %).
-        var withSpeed = online && speedTest;
-        var pingShare = withSpeed ? 0.30 : 1.0;
-        progress.Report(new CheckProgress(online ? "Pinging your router and the internet..." : "Pinging your router...", 0));
-
-        IReadOnlyDictionary<IPAddress, PingStats> pings = new Dictionary<IPAddress, PingStats>();
-        if (targets.Count > 0)
-            pings = await Pinger.RunAsync(targets, new Progress<double>(f => progress.Report(
-                new CheckProgress(online ? "Pinging your router and the internet..." : "Pinging your router...", f * pingShare))), cancel);
-
-        PingStats? router = link.Router is not null ? pings[link.Router] : null;
-        var internet = online
-            ? Pinger.InternetServers.Select(s => pings[s]).OrderBy(p => p.LossPercent).ThenBy(p => p.AverageMs).First()
-            : router ?? PingStats.From(Array.Empty<double?>());
-
-        double? down = null, up = null;
-        if (withSpeed && !internet.NoAnswer)
+        PingStats? router = null;
+        var internet = PingStats.From(Array.Empty<double?>());
+        if (ping)
         {
-            down = await SpeedTest.DownloadAsync(new Progress<double>(f =>
-                progress.Report(new CheckProgress("Measuring your download speed...", 0.30 + f * 0.45))), cancel);
-            up = await SpeedTest.UploadAsync(new Progress<double>(f =>
-                progress.Report(new CheckProgress("Measuring your upload speed...", 0.75 + f * 0.25))), cancel);
+            var targets = new List<IPAddress>();
+            if (link.Router is not null) targets.Add(link.Router);
+            if (online) targets.AddRange(Pinger.InternetServers);
+            var step = online ? "Pinging your router and the internet..." : "Pinging your router...";
+            progress.Report(new CheckProgress(step, 0));
+            IReadOnlyDictionary<IPAddress, PingStats> pings = new Dictionary<IPAddress, PingStats>();
+            if (targets.Count > 0)
+                pings = await Pinger.RunAsync(targets, new Progress<double>(f => progress.Report(new CheckProgress(step, f * pingShare))), cancel);
+            router = link.Router is not null ? pings[link.Router] : null;
+            internet = online
+                ? Pinger.InternetServers.Select(s => pings[s]).OrderBy(p => p.LossPercent).ThenBy(p => p.AverageMs).First()
+                : router ?? PingStats.From(Array.Empty<double?>());
+        }
+
+        double? downMbps = null, upMbps = null;
+        if (!internet.NoAnswer)
+        {
+            if (down)
+                downMbps = await SpeedTest.DownloadAsync(new Progress<SpeedProgress>(p => progress.Report(new CheckProgress(
+                    p.Mbps is { } m ? $"Measuring your download speed: {Rating.Format(Metric.Download, m)}" : "Measuring your download speed...",
+                    pingShare + p.Fraction * downShare))), cancel);
+            if (up)
+                upMbps = await SpeedTest.UploadAsync(new Progress<SpeedProgress>(p => progress.Report(new CheckProgress(
+                    p.Mbps is { } m ? $"Measuring your upload speed: {Rating.Format(Metric.Upload, m)}" : "Measuring your upload speed...",
+                    pingShare + downShare + p.Fraction * upShare))), cancel);
         }
         progress.Report(new CheckProgress("Done.", 1));
 
-        var result = new CheckResult(router, internet, down, up, link.Info.Kind, HomeOnly: !online);
-        Log.Info("check", $"Done: ping {internet.AverageMs:0} ms, loss {internet.LossPercent:0.#} %, jitter {internet.JitterMs:0} ms, " +
-                          $"router loss {router?.LossPercent.ToString("0.#") ?? "-"} %, down {down?.ToString("0") ?? "-"}, up {up?.ToString("0") ?? "-"}, " +
-                          $"place {result.Place}");
+        var result = new CheckResult(router, internet, downMbps, upMbps, link.Info.Kind, HomeOnly: !online, PingRun: ping);
+        Log.Info("check", $"Done: ping {(ping ? internet.AverageMs.ToString("0") : "-")} ms, loss {(ping ? internet.LossPercent.ToString("0.#") : "-")} %, " +
+                          $"jitter {(ping ? internet.JitterMs.ToString("0") : "-")} ms, router loss {router?.LossPercent.ToString("0.#") ?? "-"} %, " +
+                          $"down {downMbps?.ToString("0") ?? "-"}, up {upMbps?.ToString("0") ?? "-"}, place {result.Place}");
         return result;
     }
+}
+
+/// <summary>The tests the user ticked on the Run Check page.</summary>
+public sealed record CheckParts(bool Ping, bool Download, bool Upload)
+{
+    public bool Any => Ping || Download || Upload;
 }

@@ -1,6 +1,6 @@
 namespace LagRanger.Core;
 
-/// <summary>How good one measured value is. The program shows it as an Aussie word plus a color.</summary>
+/// <summary>How good one measured value is. The program shows it as a plain word (Good, Okay, Bad) plus a color.</summary>
 public enum Level { Good, Fair, Bad }
 
 /// <summary>What one value of a check measures.</summary>
@@ -37,17 +37,17 @@ public static class Rating
     /// <summary>The tag on a result line.</summary>
     public static string Tag(Level level) => level switch
     {
-        Level.Good => "BONZER",
-        Level.Fair => "DODGY",
-        _ => "CROOK",
+        Level.Good => "GOOD",
+        Level.Fair => "OKAY",
+        _ => "BAD",
     };
 
     /// <summary>The hover text of a tag.</summary>
     public static string TagHelp(Level level) => level switch
     {
-        Level.Good => "Bonzer (Aussie for great): this value is good for games, calls and streaming.",
-        Level.Fair => "Dodgy (Aussie for not quite right): this value works, but you can notice it in fast games or calls.",
-        _ => "Crook (Aussie for sick): this value causes problems you can feel, like lag, freezes or slow loading.",
+        Level.Good => "Good: this value is fine for games, calls and streaming.",
+        Level.Fair => "Okay: this value works, but you can notice it in fast games or calls.",
+        _ => "Bad: this value causes problems you can feel, like lag, freezes or slow loading.",
     };
 
     /// <summary>The name of a value, as shown on the result card.</summary>
