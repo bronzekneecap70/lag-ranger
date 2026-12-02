@@ -14,6 +14,10 @@
 
 </div>
 
+> [!WARNING]
+> **This is a very early version.** Not every feature has been fully tested yet, so please use Lag Ranger at your
+> own risk and be careful. Undo buttons are there, but do not count on them.
+
 ---
 
 ## 🐨 What is this?
@@ -95,6 +99,8 @@ How your PC connects to your router, your Wi-Fi signal, the speed between PC and
 Step-by-step fixes for the problems people meet most, easiest first: games lag, slow internet, speed lower than
 your plan, video calls that freeze, Wi-Fi drops, lag only in the evening, and no internet at all. Where Lag Ranger
 can help, a step has a button (for example Run Check or Wi-Fi Settings). Lag Ranger changes nothing itself.
+
+<p align="center"><img src="docs/screenshots/fix-common-problems.png" width="720" alt="Fix Common Problems with the steps for lagging games"></p>
 
 ---
 
