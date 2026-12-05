@@ -21,6 +21,14 @@ public partial class LagDialog : Window
     /// <summary>Shows the dialog. The first button is the main one; the last one also closes with Esc.</summary>
     public static DialogChoice Show(Window? owner, string title, string message, IReadOnlyList<string> buttons, UIElement? extra = null, int cancelIndex = -1)
     {
+        var dialog = Create(owner, title, message, buttons, extra, cancelIndex);
+        dialog.ShowDialog();
+        return dialog._choice;
+    }
+
+    /// <summary>Builds the dialog without showing it (the screenshot run shows it without waiting for a click).</summary>
+    public static LagDialog Create(Window? owner, string title, string message, IReadOnlyList<string> buttons, UIElement? extra = null, int cancelIndex = -1)
+    {
         var dialog = new LagDialog();
         if (owner is { IsLoaded: true }) dialog.Owner = owner;
         else dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -41,8 +49,7 @@ public partial class LagDialog : Window
             button.Click += (_, _) => { dialog._choice = choice; dialog.Close(); };
             dialog.Buttons.Children.Add(button);
         }
-        dialog.ShowDialog();
-        return dialog._choice;
+        return dialog;
     }
 
     public static void Info(Window? owner, string title, string message) => Show(owner, title, message, new[] { "OK" });

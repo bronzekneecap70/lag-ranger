@@ -308,5 +308,21 @@ Check("regions: best is the lowest", GameServers.Best(srv)!.Region.Id == GameSer
 Check("regions: no answer has no level", srv[5].Level is null);
 Check("regions: none answered", GameServers.Headline(GameServers.All.Select(r => new RegionResult(r, null)).ToList()).StartsWith("No server"));
 
+// ---- 1.1.1: What's New (family rule 24) ----
+Check("whats new: current version only on a first update", WhatsNew.Since(null, "1.1.1") is var n1 && n1.Count == 1 && n1[0].Version == "1.1.1");
+Check("whats new: every version since the last one, newest first", WhatsNew.Since("1.0.0", "1.1.1").Select(n => n.Version).SequenceEqual(new[] { "1.1.1", "1.1.0" }));
+Check("whats new: nothing for the same version", WhatsNew.Since("1.1.1", "1.1.1").Count == 0);
+Check("whats new: no lines of a newer version", WhatsNew.Since("1.1.0", "1.1.0").Count == 0 && WhatsNew.Since(null, "1.1.0").Single().Version == "1.1.0");
+Check("whats new: every note has lines", WhatsNew.Notes.All(n => n.Lines.Count > 0 && System.Version.TryParse(n.Version, out _)));
+Check("whats new: the program's own version has lines", new Func<bool>(() =>
+{
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "LagRanger.App", "LagRanger.App.csproj"))) dir = dir.Parent;
+    if (dir is null) return false;
+    var csproj = File.ReadAllText(Path.Combine(dir.FullName, "src", "LagRanger.App", "LagRanger.App.csproj"));
+    var version = System.Text.RegularExpressions.Regex.Match(csproj, "<Version>([^<]+)</Version>").Groups[1].Value;
+    return WhatsNew.Notes.Any(n => n.Version == version);
+})());
+
 Console.WriteLine($"{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;

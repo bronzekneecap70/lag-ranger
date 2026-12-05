@@ -40,7 +40,8 @@ public static class AppMeter
     {
         try
         {
-            var totals = Measure(TimeSpan.FromSeconds(Math.Clamp(seconds, 3, 30)));
+            seconds = Math.Clamp(seconds, 3, 30); // the speeds are per second of the real measure time
+            var totals = Measure(TimeSpan.FromSeconds(seconds));
             var list = totals
                 .Select(p => new AppMeasure(AppConnections.NameOf(p.Key), p.Value.Down / (double)seconds, p.Value.Up / (double)seconds))
                 .GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase) // one line per program (a browser has many processes)

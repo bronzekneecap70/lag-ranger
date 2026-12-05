@@ -19,6 +19,8 @@ public static class AppConnections
         var perPid = new Dictionary<int, int>();
         Count(NativeMethods.AfInet, perPid);
         Count(NativeMethods.AfInet6, perPid);
+        // Windows gives a closed program's number to a new program later: forget the names of numbers that are gone.
+        foreach (var pid in Names.Keys.Where(p => !perPid.ContainsKey(p)).ToList()) Names.Remove(pid);
         var rows = perPid.Select(p => new AppUse(NameOf(p.Key), p.Value, null)).ToList();
         return AppTraffic.Merge(rows);
     }
@@ -96,8 +98,10 @@ public static class AppConnections
                 // A Windows service or a program with admin rights: only the process name is readable.
             }
         }
-        catch (ArgumentException) { name = "A program that just closed"; }
-        catch (InvalidOperationException) { name = "A program that just closed"; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return "A program that just closed"; // not kept: the number can belong to a new program soon
+        }
         return Names[pid] = name;
     }
 

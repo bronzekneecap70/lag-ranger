@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1
+Fixes:
+- **Speed test**: when one connection to the speed test server stopped at the start, the whole test could say
+  "could not measure". Now the other connections give the speed.
+- **What Uses My Internet**: a program could show the name of an older, closed program (Windows reuses program
+  numbers). Names now stay right.
+- **Lag Watch**: going offline now stops a watch that pings the internet. Offline with no router found, Lag
+  Ranger now says so instead of showing one long lag spike.
+- **What's New**: a short pop-up after every update lists what changed.
+
 ## 1.1.0
 - **Lag Watch** (new tab): pings once a second for as long as you want, with a graph and a list of lag spikes
   (when, how long, how bad, inside your home or past your router).

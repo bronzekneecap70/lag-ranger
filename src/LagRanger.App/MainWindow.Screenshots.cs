@@ -101,6 +101,9 @@ public partial class MainWindow
                 Save(Path.Combine(folder, $"{size}-{ThemeName(theme)}-6-menu.png"));
                 SettingsMenu.IsOpen = false;
             }
+            // The What's New pop-up (family rule 24), with the lines of two versions
+            await SaveDialogAsync(WhatsNewDialog(WhatsNew.Since("1.0.0", AppInfo.Version)),
+                Path.Combine(folder, $"8-whats-new-{ThemeName(theme)}.png"));
         }
 
         if (!holidays)
@@ -211,6 +214,30 @@ public partial class MainWindow
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(path);
         encoder.Save(file);
+    }
+
+    /// <summary>Shows a dialog without waiting for a click, saves a picture of it, and closes it.</summary>
+    private static async Task SaveDialogAsync(LagDialog dialog, string path)
+    {
+        dialog.ShowActivated = false;
+        dialog.Show();
+        await Task.Delay(700);
+        dialog.UpdateLayout();
+        if (dialog.Content is FrameworkElement content && content.ActualWidth > 0)
+        {
+            var size = new Rect(0, 0, content.ActualWidth, content.ActualHeight);
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(dialog.Background, null, size);
+                dc.DrawImage(Render(content, size.Width, size.Height), size);
+            }
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(Render(visual, size.Width, size.Height)));
+            using var file = File.Create(path);
+            encoder.Save(file);
+        }
+        dialog.Close();
     }
 
     private static RenderTargetBitmap Render(Visual visual, double width, double height)

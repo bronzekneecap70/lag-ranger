@@ -16,6 +16,11 @@ public sealed class Settings
     public bool PingTest { get; set; } = true;
     public bool DownloadTest { get; set; } = true;
     public bool UploadTest { get; set; } = true;
+    /// <summary>The version that ran last, for the "What's New" pop-up after an update.</summary>
+    public string? LastVersion { get; set; }
+
+    /// <summary>True when settings.json was there at start (Lag Ranger ran on this PC before).</summary>
+    public static bool FileExisted { get; private set; }
 
     private static string FilePath => Path.Combine(AppData.Folder, "settings.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -45,7 +50,8 @@ public sealed class Settings
     {
         try
         {
-            return File.Exists(FilePath) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new() : new();
+            FileExisted = File.Exists(FilePath);
+            return FileExisted ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new() : new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

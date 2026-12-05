@@ -42,7 +42,18 @@ public partial class WatchView : UserControl
                             "Past your router: your router was fine, so the delay was at your provider or further away.";
         _watcher.Sampled += Update;
         _watcher.RunningChanged += _ => Update();
-        Online.Changed += Update;
+        Online.Changed += OnlineChanged;
+        Update();
+    }
+
+    /// <summary>Going offline stops a watch that pings the internet: offline, Lag Ranger talks only to the router.</summary>
+    private void OnlineChanged()
+    {
+        if (!Online.IsOn && _watcher.Running && _watcher.Log is { Internet: true })
+        {
+            _watcher.Stop();
+            Say?.Invoke("You went offline, so I've stopped the watch, mate. Start it again to watch your router.");
+        }
         Update();
     }
 
@@ -56,7 +67,13 @@ public partial class WatchView : UserControl
         }
         _showAll = false;
         _spikesSaid = 0;
-        _watcher.Start(Online.IsOn);
+        if (!_watcher.Start(Online.IsOn))
+        {
+            LagDialog.Info(Window.GetWindow(this), "No router found",
+                "Offline, Lag Watch pings only your router, and Lag Ranger did not find one. Check the cable or the Wi-Fi " +
+                "connection, or go online to watch the ping to the internet.");
+            return;
+        }
         Say?.Invoke("Binoculars up! I'll keep an eye on your ping, mate.");
     }
 

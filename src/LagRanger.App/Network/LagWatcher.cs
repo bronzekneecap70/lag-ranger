@@ -25,10 +25,16 @@ public sealed class LagWatcher
 
     public event Action<bool>? RunningChanged;
 
-    public void Start(bool online)
+    /// <summary>Starts the watch. False when there is nothing to ping: offline and no router found.</summary>
+    public bool Start(bool online)
     {
-        if (Running) return;
+        if (Running) return true;
         var link = LinkReader.Read();
+        if (!online && link.Router is null)
+        {
+            Services.Log.Info("watch", "Not started: offline and no router found");
+            return false;
+        }
         Log = new LagWatchLog(online);
         Started = DateTime.Now;
         _stop = new CancellationTokenSource();
@@ -37,6 +43,7 @@ public sealed class LagWatcher
         Services.Log.Info("watch", $"Start: {(online ? "online" : "home network only")}, router {(link.Router is null ? "not found" : "found")}");
         RunningChanged?.Invoke(true);
         _ = Task.Run(() => LoopAsync(link.Router, online ? Pinger.InternetServers[0] : null, dispatcher, token));
+        return true;
     }
 
     public void Stop()
@@ -79,7 +86,7 @@ public sealed class LagWatcher
         catch (Exception ex)
         {
             Services.Log.Error("watch", ex);
-            await dispatcher.InvokeAsync(Stop);
+            await dispatcher.InvokeAsync(() => { if (!token.IsCancellationRequested) Stop(); }); // only this watch, not a newer one
         }
     }
 }

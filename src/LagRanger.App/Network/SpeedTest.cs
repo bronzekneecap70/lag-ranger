@@ -60,18 +60,23 @@ public static class SpeedTest
 
         /// <summary>
         /// The server stopped a connection (it allows about 1 GB per test): the speed so far is the result, because
-        /// after this moment fewer connections run and the number would only fall.
+        /// after this moment fewer connections run and the number would only fall. A connection that fails before
+        /// the warm-up is over freezes nothing: the other connections go on and give the speed.
         /// </summary>
         public void Freeze()
         {
-            lock (this) _frozen ??= Live ?? 0;
+            lock (this)
+            {
+                if (_frozen is not null || Interlocked.Read(ref _startTicks) < 0 || Interlocked.Read(ref _counted) == 0) return;
+                if (Live is { } live && live > 0) _frozen = live;
+            }
         }
 
         public double? Mbps
         {
             get
             {
-                lock (this) if (_frozen is { } f) return f > 0 ? f : null;
+                lock (this) if (_frozen is { } f) return f;
                 return Live;
             }
         }

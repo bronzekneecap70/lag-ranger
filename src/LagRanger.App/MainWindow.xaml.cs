@@ -263,10 +263,12 @@ public partial class MainWindow : Window
     {
         if (ProgramUpdate.JustUpdated)
         {
-            ProgramUpdate.CleanUpAfterUpdate();
+            ProgramUpdate.CleanUpAfterUpdate(); // first, so the old copy closes while the pop-up is open
+            ShowWhatsNewAfterUpdate();
             Nigel.Say($"Fresh as a daisy! I'm on version {AppInfo.Version} now, mate.");
             return;
         }
+        ShowWhatsNewAfterUpdate(); // also after an update by hand (a new .exe over the old one)
         if (!Online.IsOn) return;
         try
         {
