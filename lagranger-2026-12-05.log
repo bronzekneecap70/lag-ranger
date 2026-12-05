@@ -1,0 +1,68 @@
+﻿03:30:46.578 INFO  [app] Start, version 1.1.1, Windows 10.0.26100.0, 64-bit
+03:30:47.318 INFO  [window] Open, 942x662, theme light, holiday None
+03:30:51.225 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:30:53.156 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:01.639 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:08.256 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:10.204 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:19.333 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:25.834 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:27.769 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:36.321 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:31:44.108 INFO  [app] Close, code 0
+03:31:44.827 INFO  [app] Start, version 1.1.1, Windows 10.0.26100.0, 64-bit
+03:31:45.131 INFO  [window] Open, 942x662, theme light, holiday None
+03:31:45.135 INFO  [self-test] Lag Ranger 1.1.1 self-test, 2026-12-05 03:31:45, Windows 10.0.26100.0
+03:31:45.135 INFO  [self-test] Primary display work area: 1024 x 720 (scale 100 %), window 942 x 662
+03:31:45.135 INFO  [self-test] Theme: light (same as Windows), holiday costume: None
+03:31:45.140 INFO  [check] Start: home network only, ping on, download off, upload off
+03:31:45.162 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:04.841 INFO  [check] Done: ping 0 ms, loss 100 %, jitter 0 ms, router loss 100 %, down -, up -, load +- ms, place RouterSilent
+03:32:06.844 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:08.387 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:08.388 INFO  [self-test] Link: Cable, link speed 200000 Mbps, Wi-Fi signal not shown, router found
+03:32:08.388 INFO  [self-test] Router ping: 0/20 answers, average 0.0 ms, jitter 0.0 ms, loss 100 %
+03:32:08.388 INFO  [self-test] Result headline: Your router does not answer pings.
+03:32:08.398 INFO  [self-test] Programs with internet connections: 7; top: Runner.Worker (4), Host Process for Windows Services (2), Microsoft Windows Azure Monitoring Agent (2), Runner.Listener (2), WindowsAzureGuestAgent (2)
+03:32:10.411 INFO  [self-test] PC total now: 0.1 Mbps down, 0.1 Mbps up
+03:32:10.418 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:12.953 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:12.959 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:14.188 INFO  [self-test] Pictures: 0-live-* = this window; the others = the three sizes in both themes, with the data above.
+03:32:14.188 INFO  [self-test] Result: OK
+03:32:14.213 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:19.886 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:26.417 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:28.359 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:36.884 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:45.859 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:47.752 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:32:56.208 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:33:02.807 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:33:04.750 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:33:08.198 INFO  [app] Close, code 0
+03:33:12.958 INFO  [app] Measure helper start, version 1.1.1
+03:33:19.126 INFO  [measure] Measured 2 programs for 6 s; events: TcpIp/11=46440, 01853a65/15=259, 01853a65/22=66, TcpIp/10=56, TcpIp/13=20, TcpIp/12=19, TcpIp/18=18, 01853a65/21=7, 01853a65/31=4, 01853a65/35=4, 68fdd900/32=2, 68fdd900/5=2
+03:33:19.840 INFO  [check] Start: online, ping on, download on, upload on
+03:33:19.878 INFO  [link] Cable, link 200000 Mbps, signal -, router found
+03:33:49.131 WARN  [speed] Download: a connection stopped: Response status code does not indicate success: 429 (Too Many Requests).
+03:33:57.856 INFO  [speed] Download 1900 MB in 10.0 s, 8 connections (6 stopped early): 2791 Mbps
+03:34:05.560 INFO  [speed] Upload 1575 MB in 7.7 s, 6 connections: 1315 Mbps
+03:34:05.839 INFO  [check] Done: ping 0 ms, loss 100 %, jitter 0 ms, router loss 100 %, down 2791, up 1315, load +- ms, place PingBlocked
+03:34:09.018 INFO  [servers] Pinged 16 regions, 16 answered, best us-west-1 35 ms
+03:34:09.038 INFO  [servers] us-east-1: 39 ms
+03:34:09.038 INFO  [servers] us-east-2: 39 ms
+03:34:09.039 INFO  [servers] us-west-1: 35 ms
+03:34:09.039 INFO  [servers] us-west-2: 52 ms
+03:34:09.039 INFO  [servers] ca-central-1: 51 ms
+03:34:09.040 INFO  [servers] sa-east-1: 148 ms
+03:34:09.040 INFO  [servers] eu-west-1: 101 ms
+03:34:09.040 INFO  [servers] eu-west-2: 110 ms
+03:34:09.040 INFO  [servers] eu-west-3: 113 ms
+03:34:09.040 INFO  [servers] eu-central-1: 118 ms
+03:34:09.040 INFO  [servers] eu-north-1: 130 ms
+03:34:09.040 INFO  [servers] ap-south-1: 230 ms
+03:34:09.041 INFO  [servers] ap-southeast-1: 192 ms
+03:34:09.041 INFO  [servers] ap-northeast-1: 127 ms
+03:34:09.041 INFO  [servers] ap-northeast-2: 148 ms
+03:34:09.042 INFO  [servers] ap-southeast-2: 168 ms

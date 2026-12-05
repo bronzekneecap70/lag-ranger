@@ -1,0 +1,10 @@
+Lag Ranger 1.1.1 self-test, 2026-12-05 03:31:45, Windows 10.0.26100.0
+Primary display work area: 1024 x 720 (scale 100 %), window 942 x 662
+Theme: light (same as Windows), holiday costume: None
+Link: Cable, link speed 200000 Mbps, Wi-Fi signal not shown, router found
+Router ping: 0/20 answers, average 0.0 ms, jitter 0.0 ms, loss 100 %
+Result headline: Your router does not answer pings.
+Programs with internet connections: 7; top: Runner.Worker (4), Host Process for Windows Services (2), Microsoft Windows Azure Monitoring Agent (2), Runner.Listener (2), WindowsAzureGuestAgent (2)
+PC total now: 0.1 Mbps down, 0.1 Mbps up
+Pictures: 0-live-* = this window; the others = the three sizes in both themes, with the data above.
+Result: OK
