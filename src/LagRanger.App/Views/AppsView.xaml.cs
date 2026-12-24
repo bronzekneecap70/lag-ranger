@@ -243,7 +243,7 @@ public partial class AppsView : UserControl
             new[] { "Measure With Admin", "Cancel" });
         if (choice != DialogChoice.First) return;
 
-        var file = Path.Combine(AppData.Folder, $"measure-{Guid.NewGuid():N}.json");
+        var file = AppMeter.NewResultFile();
         _measuring = true;
         MeasureButton.IsEnabled = false;
         var banner = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
