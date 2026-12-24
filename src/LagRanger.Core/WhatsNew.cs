@@ -8,6 +8,10 @@ public static class WhatsNew
 {
     public static readonly IReadOnlyList<(string Version, IReadOnlyList<string> Lines)> Notes = new (string, IReadOnlyList<string>)[]
     {
+        ("1.1.3", new[]
+        {
+            "Now built on .NET 10, Microsoft's current long-term version, so it gets Windows security fixes again (support for .NET 8 ended in November 2026).",
+        }),
         ("1.1.2", new[]
         {
             "Safety fix: the Measure Each App helper (it runs with admin rights) now writes only a new result file in Lag Ranger's own folder.",

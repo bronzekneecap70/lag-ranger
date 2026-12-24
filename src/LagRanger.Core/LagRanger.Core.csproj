@@ -2,7 +2,7 @@
 
   <!-- Plain logic without Windows parts, so it can be tested on any machine. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <PathMap>$(MSBuildProjectDirectory)=/src/core</PathMap>
     <DebugType>none</DebugType>
   </PropertyGroup>
