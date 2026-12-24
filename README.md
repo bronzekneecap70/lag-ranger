@@ -206,7 +206,7 @@ texts are built into the program). Lag Ranger is part of the **Pixel Posse**, wi
 <details>
 <summary>Build it yourself</summary>
 
-On Windows with the .NET 8 SDK and Python 3:
+On Windows with the .NET 10 SDK and Python 3:
 
 ```
 pip install pillow fonttools
