@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+Security fix:
+- **Measure Each App**: the helper with admin rights now writes only a new result file with a name that Lag Ranger
+  made, in Lag Ranger's own folder, and never through a folder link. Before, another program on the PC could point
+  it at a different file.
+
 ## 1.1.1
 Fixes:
 - **Speed test**: when one connection to the speed test server stopped at the start, the whole test could say

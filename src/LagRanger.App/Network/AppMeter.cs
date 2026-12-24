@@ -35,9 +35,22 @@ public static class AppMeter
     private const int PropertiesSize = 120;   // EVENT_TRACE_PROPERTIES on 64-bit Windows
     private const int NameSpace = 1024;
 
+    /// <summary>The result file name that the normal Lag Ranger makes: <c>measure-&lt;32 hex&gt;.json</c> in its own folder.</summary>
+    public static string NewResultFile() => Path.Combine(AppData.Folder, $"measure-{Guid.NewGuid():N}.json");
+
     /// <summary>Elevated helper: measures, writes the file, returns the exit code (0 = OK).</summary>
+    /// <remarks>
+    /// The helper has admin rights, but the folder is the user's own, so any program of the user can change it.
+    /// The helper therefore writes only to a NEW file with a name that <see cref="NewResultFile"/> makes, and only
+    /// when no folder on the way is a link to another place. Anything else: it measures nothing and stops.
+    /// </remarks>
     public static int RunHelper(int seconds, string file)
     {
+        if (!IsOwnResultFile(file))
+        {
+            Log.Warn("measure", "Refused a result file outside Lag Ranger's folder");
+            return 5;
+        }
         try
         {
             seconds = Math.Clamp(seconds, 3, 30); // the speeds are per second of the real measure time
@@ -47,7 +60,7 @@ public static class AppMeter
                 .GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase) // one line per program (a browser has many processes)
                 .Select(g => new AppMeasure(g.Key, g.Sum(m => m.DownBytesPerSecond), g.Sum(m => m.UpBytesPerSecond)))
                 .ToList();
-            File.WriteAllText(file, JsonSerializer.Serialize(list));
+            WriteNew(file, JsonSerializer.Serialize(list));
             Log.Info("measure", $"Measured {list.Count} programs for {seconds} s; events: " +
                                 string.Join(", ", Seen.OrderByDescending(s => s.Value).Take(12).Select(s => $"{s.Key}={s.Value}")));
             return 0;
@@ -55,9 +68,39 @@ public static class AppMeter
         catch (Exception ex)
         {
             Log.Error("measure", ex);
-            try { File.WriteAllText(file, JsonSerializer.Serialize(new { error = ex.Message })); } catch (IOException) { }
+            try { WriteNew(file, JsonSerializer.Serialize(new { error = ex.Message })); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             return 4;
         }
+    }
+
+    private static bool IsOwnResultFile(string file)
+    {
+        try
+        {
+            var full = Path.GetFullPath(file);
+            var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppData.Folder));
+            if (!string.Equals(Path.GetDirectoryName(full), folder, StringComparison.OrdinalIgnoreCase)) return false;
+            var name = Path.GetFileName(full);
+            if (name.Length != "measure-".Length + 32 + ".json".Length || !name.StartsWith("measure-", StringComparison.Ordinal)
+                || !name.EndsWith(".json", StringComparison.Ordinal)
+                || !name.AsSpan("measure-".Length, 32).ToString().All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'))
+                return false;
+            for (var dir = new DirectoryInfo(folder); dir is not null; dir = dir.Parent)
+                if (!dir.Exists || (dir.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or System.Security.SecurityException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Writes a NEW file. Fails when something is already at that name (also a link).</summary>
+    private static void WriteNew(string file, string text)
+    {
+        using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var writer = new StreamWriter(stream);
+        writer.Write(text);
     }
 
     /// <summary>Reads the helper's file. Null when the file has no list (the helper failed).</summary>
